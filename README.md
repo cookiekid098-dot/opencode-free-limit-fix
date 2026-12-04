@@ -40,12 +40,38 @@ bash /tmp/ocweb
 ## Usage
 
 ```bash
-ocweb                      # reuse stored password, print link
-ocweb --random             # fresh random password this run
-ocweb --password 'secret'  # set a specific password
-ocweb --open               # also open the link in a local browser
-ocweb --detach             # background run, results in /tmp/ocweb.out
+ocweb                          # reuse stored password, print link
+ocweb --random                 # fresh random password this run
+ocweb --password 'secret'      # set a specific password
+ocweb --open                   # also open the link in a local browser
+ocweb --detach                 # background run, results in /tmp/ocweb.out
+ocweb --install --detach       # install/switch to pinned OpenCode, then link
 ```
+
+## OpenCode version
+
+`ocweb` uses whatever `opencode` is already on `PATH` unless you ask it to
+install or switch. This repo pins **2.0.29** for `--install`:
+
+```bash
+ocweb --install                     # install/switch to v2.0.29
+ocweb --opencode-version 2.4.4      # pin a different exact version
+ocweb --opencode-version latest     # install newest only if missing
+```
+
+You can also set it in the environment:
+
+```bash
+OCWEB_OPENCODE_VERSION=2.0.29 ocweb --install --detach
+```
+
+`--opencode-version` implies `--install`. If the installed version already
+matches, nothing is downloaded. `--install` also works on a fresh machine with
+no OpenCode.
+
+> Downgrading is not always seamless: sessions compacted by a newer OpenCode
+> can contain records an older version cannot read. Keep backups before
+> switching versions.
 
 ### AI agents use `--detach`
 
@@ -73,13 +99,14 @@ REMOTE=https://...
 | `--random` | Generate and set a fresh random password. |
 | `-p`, `--password PASS` | Use/set `PASS` as the server password. |
 | `--open` | Open the link with `xdg-open` / `open`. |
-| `--install` | Install OpenCode if it's missing. |
+| `--install` | Install OpenCode, or switch to the pinned version (`2.0.29`). |
+| `--opencode-version VER` | Pin an exact OpenCode version (implies `--install`). |
 | `-o`, `--out FILE` | Write output to `FILE` (detach default: `/tmp/ocweb.out`). |
 | `--json` | Also print one machine-readable JSON line. |
 | `-h`, `--help` | Show help. |
 
-Environment: `OPENCODE_PASSWORD`, `OCWEB_OUT`, `OCWEB_BIN` (installer),
-`OCWEB_RAW` (installer source).
+Environment: `OPENCODE_PASSWORD`, `OCWEB_OPENCODE_VERSION` (default `2.0.29`),
+`OCWEB_OUT`, `OCWEB_BIN` (installer), `OCWEB_RAW` (installer source).
 
 ## Security
 

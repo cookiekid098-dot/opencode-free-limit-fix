@@ -11,14 +11,13 @@ Use `ocweb --detach` and read the result file instead.
      curl -fsSL https://raw.githubusercontent.com/cvic67722-cpu/ocweb/main/install.sh | bash
    Then use `ocweb` or `~/.local/bin/ocweb`.
 
-2. Run it detached:
-     ~/.local/bin/ocweb --detach
+2. Run it detached, pinned to OpenCode 2.0.29:
+     ~/.local/bin/ocweb --install --detach
    It prints `OUT=/tmp/ocweb.out`.
 
 3. Wait ~60s, then read:
      cat /tmp/ocweb.out
-   If there's no `LINK=` yet, wait another 30-60s and read again. If opencode
-   is missing, rerun with `--install`.
+   If there's no `LINK=` yet, wait another 30-60s and read again.
 
 4. Reply with:
    - the `LINK=...` value as a clickable link
@@ -32,9 +31,20 @@ Do not invent or edit the link. Don't change unrelated config.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/cvic67722-cpu/ocweb/main/ocweb -o /tmp/ocweb
-bash /tmp/ocweb --detach
+bash /tmp/ocweb --install --detach
 sleep 60 && cat /tmp/ocweb.out
 ```
+
+## Version pin
+
+`--install` installs or switches to **OpenCode 2.0.29** by default. To use a
+different exact version:
+
+```bash
+ocweb --opencode-version 2.4.4 --detach
+```
+
+If the installed version already matches, it skips the download.
 
 ## Password behavior
 

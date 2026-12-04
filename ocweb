@@ -16,7 +16,10 @@
 #       --open            Open the link with xdg-open/open if available.
 #       --random          Generate and set a fresh random password.
 #   -p, --password PASS   Use/set PASS as the server password.
-#       --install         Install OpenCode via the official installer if missing.
+#       --install         Install OpenCode, or switch to the pinned version.
+#       --opencode-version VER
+#                         Pin an exact OpenCode version (implies --install).
+#                         Default pin: 2.0.29. Use "latest" for newest.
 #   -o, --out FILE        Write output to FILE (default for --detach:
 #                         /tmp/ocweb.out).
 #       --json            Also print one machine-readable JSON line.
@@ -24,6 +27,8 @@
 #
 # Environment:
 #   OPENCODE_PASSWORD     Password to use/set (same as --password).
+#   OCWEB_OPENCODE_VERSION
+#                         OpenCode version to install (default: 2.0.29).
 #   OCWEB_OUT             Default output file.
 #
 # Result lines (easy to grep):
@@ -43,14 +48,18 @@ INSTALL=0
 JSON=0
 RANDOM_PW=0
 PASSWORD_ARG=""
+PIN_VERSION="${OCWEB_OPENCODE_VERSION:-2.0.29}"
 
-usage() { sed -n '3,40p' "$SELF" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '3,/^# ---/p' "$SELF" | sed 's/^# \{0,1\}//' | sed '$d'; }
 
 while [ $# -gt 0 ]; do
   case "$1" in
     -d|--detach)   DETACH=1 ;;
     --open)        OPEN_IT=1 ;;
     --install)     INSTALL=1 ;;
+    --opencode-version)
+                   PIN_VERSION="${2:?--opencode-version needs a value}"
+                   INSTALL=1; shift ;;
     --json)        JSON=1 ;;
     --random)      RANDOM_PW=1 ;;
     -p|--password) PASSWORD_ARG="${2:?--password needs a value}"; shift ;;
@@ -60,9 +69,25 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+PIN_VERSION="${PIN_VERSION#v}"
 
 # Common user-local install locations (Colab, fresh shells).
 export PATH="$HOME/.opencode/bin:$HOME/.local/bin:$PATH"
+
+installed_version() {
+  opencode --version 2>/dev/null | awk '{print $NF}' | sed 's/^v//'
+}
+
+install_opencode() {
+  if [ -n "$PIN_VERSION" ] && [ "$PIN_VERSION" != latest ]; then
+    echo "Installing OpenCode v$PIN_VERSION ..."
+    curl -fsSL https://opencode.ai/v2/install | bash -s -- --version "$PIN_VERSION"
+  else
+    echo "Installing the latest OpenCode ..."
+    curl -fsSL https://opencode.ai/v2/install | bash
+  fi
+  export PATH="$HOME/.opencode/bin:$HOME/.local/bin:$PATH"
+}
 
 gen_password() {
   local p
@@ -78,6 +103,7 @@ if [ "$DETACH" = 1 ]; then
   ARGS=(--out "$OUT")
   [ "$OPEN_IT" = 1 ] && ARGS+=(--open)
   [ "$INSTALL" = 1 ] && ARGS+=(--install)
+  [ "$INSTALL" = 1 ] && [ -n "$PIN_VERSION" ] && ARGS+=(--opencode-version "$PIN_VERSION")
   [ "$JSON" = 1 ] && ARGS+=(--json)
   [ "$RANDOM_PW" = 1 ] && ARGS+=(--random)
   [ -n "$PASSWORD_ARG" ] && ARGS+=(--password "$PASSWORD_ARG")
@@ -100,17 +126,40 @@ fi
 
 echo "== ocweb $(date -Is) =="
 
-# --- opencode: locate, optionally install ----------------------------------
+# --- opencode: locate, optionally install/pin -------------------------------
 if ! command -v opencode >/dev/null 2>&1 && [ "$INSTALL" = 1 ]; then
-  echo "opencode not found; installing via https://opencode.ai/install ..."
-  curl -fsSL https://opencode.ai/install | bash || true
-  export PATH="$HOME/.opencode/bin:$HOME/.local/bin:$PATH"
+  install_opencode || { echo "ERROR: OpenCode install failed."; exit 1; }
+  hash -r 2>/dev/null || true
 fi
 if ! command -v opencode >/dev/null 2>&1; then
   echo "ERROR: opencode is not installed or not on PATH. Rerun with --install."
   exit 1
 fi
-echo "opencode: $(command -v opencode) ($(opencode --version 2>/dev/null || echo unknown))"
+
+if [ "$INSTALL" = 1 ]; then
+  CUR_VERSION="$(installed_version)"
+  if [ -n "$PIN_VERSION" ] && [ "$PIN_VERSION" != latest ]; then
+    if [ "$CUR_VERSION" != "$PIN_VERSION" ]; then
+      echo "Switching OpenCode v${CUR_VERSION:-unknown} -> v$PIN_VERSION ..."
+      install_opencode || { echo "ERROR: OpenCode install failed."; exit 1; }
+      hash -r 2>/dev/null || true
+      CUR_VERSION="$(installed_version)"
+    else
+      echo "OpenCode already pinned at v$PIN_VERSION."
+    fi
+  fi
+elif [ -n "$PIN_VERSION" ] && [ "$PIN_VERSION" != latest ]; then
+  CUR_VERSION="$(installed_version)"
+  if [ "$CUR_VERSION" != "$PIN_VERSION" ]; then
+    echo "note: installed OpenCode is v${CUR_VERSION:-unknown}; pinned version is v$PIN_VERSION (use --install to switch)."
+  fi
+fi
+
+if ! command -v opencode >/dev/null 2>&1; then
+  echo "ERROR: opencode is not installed or not on PATH. Rerun with --install."
+  exit 1
+fi
+echo "opencode: $(command -v opencode) (v$(installed_version))"
 
 # --- password ---------------------------------------------------------------
 PW="${PASSWORD_ARG:-${OPENCODE_PASSWORD:-}}"
