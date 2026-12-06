@@ -1,0 +1,19 @@
+DEHACKED:549: warning: Cheat sequence longer than supported by Vanilla dehacked
+                         Chocolate Doom 3.0.0
+Z_Init: Init zone memory allocation daemon. 
+zone memory: 0x7a0f56c6c010, 1000000 allocated for zone
+Using /root/.local/share/chocolate-doom/ for configuration and saves
+V_Init: allocate screens.
+M_LoadDefaults: Load system defaults.
+saving config in /root/.local/share/chocolate-doom/default.cfg
+W_Init: Init WADfiles.
+ adding /usr/share/games/doom/freedoom1.wad
+===========================================================================
+                           Freedoom: Phase 1
+===========================================================================
+ Chocolate Doom is free software, covered by the GNU General Public
+ License.  There is NO warranty; not even for MERCHANTABILITY or FITNESS
+ FOR A PARTICULAR PURPOSE. You are welcome to change and distribute
+ copies under certain conditions. See the source for more information.
+===========================================================================
+I_Init: Setting up machine state.

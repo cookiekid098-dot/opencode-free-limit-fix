@@ -1,0 +1,78 @@
+GZDoom g4.14.2 - 2025-01-29 01:31:37 -0300 - SDL version
+Compiled on May  3 2025
+[W][06811.773573] pw.conf      | [          conf.c: 1031 try_load_conf()] can't load config client-rt.conf: No such file or directory
+[E][06811.773605] pw.conf      | [          conf.c: 1060 pw_conf_load_conf_for_context()] can't load config client-rt.conf: No such file or directory
+[ALSOFT] (EE) Failed to create PipeWire event context (errno: 2)
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2721:(snd_pcm_open_noupdate) Unknown PCM default
+ALSA lib seq_hw.c:528:(snd_seq_hw_open) open /dev/snd/seq failed: No such file or directory
+
+OS: Ubuntu 24.04.5 LTS, Linux 6.6.159+ on x86_64
+GZDoom version g4.14.2
+W_Init: Init WADfiles.
+adding /opt/gzdoom/gzdoom.pk3, 692 lumps
+adding /opt/gzdoom/game_support.pk3, 3308 lumps
+adding /usr/share/games/doom/freedoom1.wad, 3163 lumps
+adding /opt/gzdoom/game_widescreen_gfx.pk3, 214 lumps
+S_Init: Setting up sound.
+I_InitSound: Initializing OpenAL
+ Could not open audio device
+Sound init failed. Using nosound.
+Using video driver x11
+Number of detected displays 1 .
+Creating window [1024x576] on adapter 0
+Number of detected displays 1 .
+Creating window [1024x576] on adapter 0
+Number of detected displays 1 .
+Creating window [1024x576] on adapter 0
+GL_VENDOR: Mesa
+GL_RENDERER: llvmpipe (LLVM 20.1.2, 256 bits)
+GL_VERSION: 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5
+GL_SHADING_LANGUAGE_VERSION: 4.50
+GL Version parsed = 4.500000
+GL_MAX_TEXTURE_SIZE: 16384
+GLES choosing mode: GLES_MODE_OGL3
+Resolution: 854 x 480
+I_Init: Setting up machine state.
+CPU Vendor ID: GenuineIntel
+  Name: Intel(R) Xeon(R) CPU @ 2.20GHz
+  Family 6, Model 79, Stepping 0
+  Features: SSE2 SSE3 SSSE3 SSE4.1 SSE4.2 AVX AVX2 F16C FMA3 BMI1 BMI2 HyperThreading
+V_Init: allocate screen.
+ST_Init: Init startup screen.
+Checking cmd-line parameters...
+S_InitData: Load sound definitions.
+G_ParseMapInfo: Load map definitions.
+Texman.Init: Init texture manager.
+ParseTeamInfo: Load team definitions.
+LoadActors: Load actor definitions.
+script parsing took 1046.75 ms
+R_Init: Init Doom refresh subsystem.
+DecalLibrary: Load decals.
+Adding dehacked patch freedoom1.wad:DEHACKED
+Patch installed
+M_Init: Init menus.
+P_Init: Init Playloop state.
+ParseSBarInfo: Loading custom status bar definition.
+===========================================================================
+This is Freedoom, the free content first person shooter.
+
+Freedoom is freely redistributable under the terms of the modified BSD
+license. Check out the Freedoom website for more information:
+
+    https://freedoom.github.io/
+============================================================================
+D_CheckNetGame: Checking network game status.
+player 1 of 1 (1 nodes)
+
+----------------------------------------
+
+E1M1 - Outer Prison
+
+Usage: warp <x> <y> [z]

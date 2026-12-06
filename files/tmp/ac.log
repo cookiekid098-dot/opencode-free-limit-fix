@@ -1,0 +1,76 @@
+parsing commandline argument 1: "--home=/tmp/ac_home"
+Using home directory: /tmp/ac_home/
+parsing commandline argument 2: "--init"
+parsing commandline argument 3: "-w1280"
+parsing commandline argument 4: "-h720"
+parsing commandline argument 5: "-t"
+parsing commandline argument 6: "--loadmap=ac_desert"
+parsing commandline argument 7: "-eaddbot 40; addbot 40; addbot 40"
+private/entropy.dat not found.
+writing to file: /tmp/ac_home/clientlog.txt
+writing to file: /tmp/ac_home/config/autoexec.cfg
+created config/autoexec.cfg from template config/configtemplates.zip
+writing to file: /tmp/ac_home/config/favourites.cfg
+created config/favourites.cfg from template config/configtemplates.zip
+writing to file: /tmp/ac_home/config/pcksources.cfg
+created config/pcksources.cfg from template config/configtemplates.zip
+init: sdl (2.24.2)
+[W][05956.649113] pw.conf      | [          conf.c: 1031 try_load_conf()] can't load config client-rt.conf: No such file or directory
+[E][05956.649146] pw.conf      | [          conf.c: 1060 pw_conf_load_conf_for_context()] can't load config client-rt.conf: No such file or directory
+[ALSOFT] (EE) Failed to create PipeWire event context (errno: 2)
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2721:(snd_pcm_open_noupdate) Unknown PCM default
+SDL: compiled version 2.24.2, linked version 2.30.0
+init: net (1.3.6)
+init: world (-(1302))
+init: video: sdl
+init: video: mode
+init: video: misc
+init: gl
+Renderer: llvmpipe (LLVM 20.1.2, 256 bits) (Mesa)
+Driver: 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5
+init: console
+init: sound
+Audio devices: OpenAL Soft
+OpenAL Error (A004): invalid operation, line 85
+sound initialization failed!
+init: cfg
+init: models
+init: docs
+init: localconnect
+own IP: 0.0.0.0, censored own IP: 0.0.0.0, --, clock offset -499055 hours 0 minutes
+auth challenge: SERVINFOCHALLENGE<(0) cn: 0 c: 0.0.0.0 (--) s: 0.0.0.0:0 3b6a27bcceb6a42d62a3a8d02a6f0d73653215771de243a63ac048a18b59da29 st: 0 ct: 29943300 (-926372963)>
+the current game mode does not support bots
+the current game mode does not support bots
+the current game mode does not support bots
+init: mainloop
+could not read "private/authprivate.cfg"
+resolving hostname packages.cubers.net succeeded (51.79.7.196)
+http head packages.cubers.net:80/updates.txt response time: 280, status: 404, contentlength: 0
+successfully pinged 1 media server, 0 failures, 0 disabled
+read map packages/maps/official/ac_desert.cgz rev 19 (107 milliseconds)
+Desert Village by Arghvark & makkE
+loaded textures (162 milliseconds)
+loaded mapmodels (147 milliseconds)
+loaded mapsounds (0 milliseconds)
+game mode is "TDM"
+unresolved problems occurred during load_world(), warning: 0x8000
+Welcome to AssaultCube
+Developed by 'Rabid Viper Productions'
+
+Use the below menu to change some necessary settings...
+
+Further help & information can be found in your README which is inside your AssaultCube directory.
+writing to file: /tmp/ac_home/config/init.cfg
+writing to file: /tmp/ac_home/config/servers.cfg
+writing to file: /tmp/ac_home/config/pcksources.cfg
+writing to file: /tmp/ac_home/config/saved.cfg
+writing to file: /tmp/ac_home/config/history
+writing to file: /tmp/ac_home/config/mapmodelattributes.cfg
+writing to file: /tmp/ac_home/private/entropy.dat

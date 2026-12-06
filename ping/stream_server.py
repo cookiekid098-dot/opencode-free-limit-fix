@@ -91,6 +91,14 @@ GZDOOM_QUALITY = {
     "sharp": {"size": (854, 480), "fps": 30, "bitrate": 900_000},
 }
 
+# Runner renders internally at 480x270 and is only offered at low wire
+# resolutions: encode/render cost at 720p was exactly the input lag the
+# FPS test complained about, and a 270p/30 stream keeps the loop tight.
+RUNNER_QUALITY = {
+    "smooth": {"size": (480, 270), "fps": 30, "bitrate": 350_000},
+    "balanced": {"size": (640, 360), "fps": 30, "bitrate": 550_000},
+}
+
 
 def load_font(size, bold=True):
     paths = [
