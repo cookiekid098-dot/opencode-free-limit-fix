@@ -6,7 +6,8 @@ usage runs out. It contains:
 | Path | What |
 |---|---|
 | `ping/` | Mirror of the project files from `/content/ping` (the WebRTC FPS/Pong game; `__pycache__` excluded) |
-| `opencode-session/ses_db266f87affeHSgzblPMjtv1Oo.json` | Export of the running OpenCode session `ses_db266f87affeHSgzblPMjtv1Oo` (the FPS-building session). Embedded base64 screenshots are stripped (they are regenerable); all text, tool calls and message history are preserved. |
+| `files/` | Every other file the session touched, mirrored preserving its absolute path (`files/tmp/…`, `files/content/…`): screenshots, test/check scripts, logs, configs. Excluded: `*.raw` motion captures (hundreds of MB each, regenerable by re-running the game), credential/system paths (OpenCode DB, config, tokens), and files over 25 MB. |
+| `opencode-session/ses_db266f87affeHSgzblPMjtv1Oo.json` | Export of the running OpenCode session `ses_db266f87affeHSgzblPMjtv1Oo` (the FPS-building session). Embedded base64 screenshots are stripped (the screenshot files themselves are in `files/tmp/`); all text, tool calls and message history are preserved. |
 | `docs/free-limit-fix.md` | How the free-limit / composer-lockout issue was fixed |
 | `scripts/backup.sh` | Backup script (see below) |
 | `scripts/restore-session.py` | Restore the exported session into a running OpenCode server |
@@ -38,11 +39,13 @@ can be lost — and only work after that last commit.
    git config user.email "254962686+cookiekid098-dot@users.noreply.github.com"
    ```
 
-2. Restore the project files:
+2. Restore the project files and every other touched file:
 
    ```sh
    mkdir -p /content/ping
    cp -r ping/. /content/ping/
+   cp -r files/content/. /content/ 2>/dev/null || true
+   cp -r files/tmp/. /tmp/ 2>/dev/null || true
    ```
 
 3. Import the session into the running OpenCode server:
