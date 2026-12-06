@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Server Ping</title>
+<style>
+  :root {
+    --bg: #0a0d13;
+    --panel: #111722;
+    --panel-2: #0d131d;
+    --line: #1e2836;
+    --text: #e7edf5;
+    --muted: #8697ab;
+    --teal: #5eead4;
+    --green: #4ade80;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --accent: #5eead4;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1200px 600px at 15% -10%, #122130 0%, transparent 55%),
+      radial-gradient(900px 500px at 110% 10%, #161226 0%, transparent 50%),
+      var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding: 28px 18px 48px;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; margin-bottom: 20px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand h1 { font-size: 19px; margin: 0; letter-spacing: .2px; font-weight: 650; }
+  .brand .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .dot {
+    width: 11px; height: 11px; border-radius: 50%;
+    background: var(--muted); box-shadow: 0 0 0 0 rgba(94,234,212,0);
+    transition: background .3s, box-shadow .3s;
+  }
+  .dot.live { background: var(--teal); box-shadow: 0 0 0 6px rgba(94,234,212,.12); animation: pulse 1.8s infinite; }
+  .dot.down { background: var(--red); box-shadow: 0 0 0 6px rgba(248,113,113,.12); }
+  @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(94,234,212,.28)} 70%{box-shadow:0 0 0 9px rgba(94,234,212,0)} 100%{box-shadow:0 0 0 0 rgba(94,234,212,0)} }
+
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  button {
+    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    color: var(--text); background: #1a2331; border: 1px solid var(--line);
+    padding: 8px 14px; border-radius: 9px; transition: .15s;
+  }
+  button:hover { background: #222d3e; border-color: #2c3a4e; }
+  button.primary { background: linear-gradient(180deg,#1f6f63,#15564d); border-color: #2a8577; color: #eafffb; }
+  button.primary:hover { filter: brightness(1.08); }
+  select {
+    font: inherit; font-size: 13px; color: var(--text); background: #1a2331;
+    border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px;
+  }
+
+  .hero {
+    background: linear-gradient(180deg, rgba(23,32,46,.92), rgba(15,21,31,.92));
+    border: 1px solid var(--line); border-radius: 18px;
+    padding: 26px 26px 18px; position: relative; overflow: hidden;
+    box-shadow: 0 24px 60px -30px rgba(0,0,0,.9);
+  }
+  .hero::before {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(600px 160px at 20% 0%, rgba(94,234,212,.10), transparent 70%);
+    pointer-events: none;
+  }
+  .reading { display: flex; align-items: baseline; gap: 12px; }
+  .value {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: clamp(56px, 12vw, 92px); font-weight: 700; line-height: 1;
+    letter-spacing: -2px; font-variant-numeric: tabular-nums;
+    transition: color .3s;
+  }
+  .unit { font-size: 22px; color: var(--muted); font-weight: 600; }
+  .state { margin-left: auto; font-size: 13px; color: var(--muted); text-align: right; }
+  .state b { display: block; color: var(--text); font-size: 14px; }
+
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 18px; }
+  .stat { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; }
+  .stat .k { font-size: 11px; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); }
+  .stat .v {
+    margin-top: 5px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums;
+  }
+  .stat .v small { font-size: 11px; color: var(--muted); font-weight: 500; }
+
+  .chart-card {
+    margin-top: 16px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 16px; padding: 14px 14px 8px;
+  }
+  .chart-head { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 12px; padding: 0 4px 8px; }
+  canvas { width: 100%; height: 190px; display: block; }
+
+  .server {
+    margin-top: 16px; display: flex; gap: 22px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 14px 18px; font-size: 12.5px; color: var(--muted);
+  }
+  .server .item b { color: var(--text); font-weight: 600; }
+  .server .item span { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 3px; }
+  .note { margin-top: 14px; font-size: 12px; color: #6f8095; text-align: center; line-height: 1.5; }
+  .note a { color: var(--teal); text-decoration: none; }
+  @media (max-width: 640px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .state { width: 100%; text-align: left; margin-left: 0; }
+    .reading { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="dot" id="dot"></div>
+      <div>
+        <h1>Server Ping</h1>
+        <div class="sub" id="sub">measuring round-trip to this server</div>
+      </div>
+    </div>
+    <div class="controls">
+      <select id="interval" title="Interval between probes">
+        <option value="250">250 ms</option>
+        <option value="500" selected>500 ms</option>
+        <option value="1000">1 s</option>
+        <option value="2000">2 s</option>
+      </select>
+      <button id="toggle" class="primary">Stop</button>
+      <button id="reset">Reset</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="reading">
+      <div class="value" id="value">--</div>
+      <div class="unit">ms</div>
+      <div class="state">
+        <b id="stateText">starting…</b>
+        <span id="sampleCount">0 samples</span>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="k">Min</div><div class="v" id="min">--</div></div>
+      <div class="stat"><div class="k">Avg</div><div class="v" id="avg">--</div></div>
+      <div class="stat"><div class="k">Max</div><div class="v" id="max">--</div></div>
+      <div class="stat"><div class="k">Jitter</div><div class="v" id="jitter">--</div></div>
+      <div class="stat"><div class="k">Loss</div><div class="v" id="loss">0<small>%</small></div></div>
+    </div>
+  </section>
+
+  <section class="chart-card">
+    <div class="chart-head">
+      <span>round-trip time</span>
+      <span id="chartHint">last 120 probes</span>
+    </div>
+    <canvas id="chart"></canvas>
+  </section>
+
+  <section class="server">
+    <div class="item"><span>Host</span><b id="sHost">—</b></div>
+    <div class="item"><span>OS</span><b id="sOs">—</b></div>
+    <div class="item"><span>Arch</span><b id="sArch">—</b></div>
+    <div class="item"><span>Uptime</span><b id="sUp">—</b></div>
+    <div class="item"><span>Endpoint</span><b id="sUrl">—</b></div>
+  </section>
+
+  <p class="note">
+    Round-trip time measured from your browser to this machine over the tunnel (TLS terminates locally, then forwards to the app).
+    <br />If you're viewing this through an <a href="https://github.com/anomalyco/opentunnel" target="_blank" rel="noopener">OpenTunnel</a> link, the numbers include tunnel overhead and will be higher than raw network ping.
+  </p>
+</div>
+
+<script>
+(() => {
+  const MAX = 120;
+  const el = (id) => document.getElementById(id);
+  const dot = el('dot'), valueEl = el('value'), stateText = el('stateText');
+  const sampleCountEl = el('sampleCount'), sub = el('sub');
+  const minEl = el('min'), avgEl = el('avg'), maxEl = el('max'), jitterEl = el('jitter'), lossEl = el('loss');
+  const toggleBtn = el('toggle'), resetBtn = el('reset'), intervalSel = el('interval');
+  const canvas = el('chart'), ctx = canvas.getContext('2d');
+
+  const samples = [];      // numbers (ms)
+  let sent = 0, failed = 0;
+  let running = true, busy = false, warmup = 0, timer = null;
+
+  function fmt(n, d = 1) { return Number.isFinite(n) ? n.toFixed(d) : '--'; }
+
+  function colorFor(ms) {
+    if (!Number.isFinite(ms)) return '#8697ab';
+    if (ms < 50) return '#4ade80';
+    if (ms < 150) return '#fbbf24';
+    return '#f87171';
+  }
+
+  async function probe() {
+    if (busy || !running) return;
+    busy = true;
+    const ctrl = new AbortController();
+    const to = setTimeout(() => ctrl.abort(), 6000);
+    const t0 = performance.now();
+    try {
+      const res = await fetch('/ping?t=' + Date.now() + '&r=' + Math.random().toString(36).slice(2), {
+        cache: 'no-store', signal: ctrl.signal, keepalive: true,
+      });
+      await res.arrayBuffer();
+      const rtt = performance.now() - t0;
+      sent++;
+      // discard first few (connection + TLS warmup)
+      if (warmup < 3) {
+        warmup++;
+      } else {
+        samples.push(rtt);
+        if (samples.length > MAX) samples.shift();
+      }
+      setLive(true);
+      render(rtt);
+    } catch (e) {
+      sent++;
+      failed++;
+      if (warmup >= 3) { samples.push(NaN); if (samples.length > MAX) samples.shift(); }
+      setLive(false);
+      render(NaN);
+    } finally {
+      clearTimeout(to);
+      busy = false;
+    }
+  }
+
+  function setLive(ok) {
+    dot.classList.toggle('live', ok);
+    dot.classList.toggle('down', !ok);
+  }
+
+  function stats() {
+    const good = samples.filter(Number.isFinite);
+    if (!good.length) return { min: NaN, avg: NaN, max: NaN, jitter: NaN, loss: 0 };
+    const min = Math.min(...good), max = Math.max(...good);
+    const avg = good.reduce((a, b) => a + b, 0) / good.length;
+    let j = 0;
+    for (let i = 1; i < good.length; i++) j += Math.abs(good[i] - good[i - 1]);
+    const jitter = good.length > 1 ? j / (good.length - 1) : 0;
+    const loss = samples.length ? (samples.filter((v) => !Number.isFinite(v)).length / samples.length) * 100 : 0;
+    return { min, avg, max, jitter, loss };
+  }
+
+  function render(current) {
+    const s = stats();
+    const shown = Number.isFinite(current) ? current : s.avg;
+    valueEl.textContent = fmt(shown, shown >= 100 ? 0 : 1);
+    valueEl.style.color = colorFor(shown);
+    stateText.textContent = Number.isFinite(current) ? 'live' : (samples.length ? 'packet lost' : 'waiting…');
+    sampleCountEl.textContent = samples.length + (samples.length === 1 ? ' sample' : ' samples');
+    minEl.textContent = fmt(s.min, 1) + (Number.isFinite(s.min) ? ' ms' : '');
+    avgEl.textContent = fmt(s.avg, 1) + (Number.isFinite(s.avg) ? ' ms' : '');
+    maxEl.textContent = fmt(s.max, 1) + (Number.isFinite(s.max) ? ' ms' : '');
+    jitterEl.textContent = fmt(s.jitter, 1) + (Number.isFinite(s.jitter) ? ' ms' : '');
+    lossEl.innerHTML = (s.loss > 0 ? s.loss.toFixed(0) : '0') + '<small>%</small>';
+    lossEl.style.color = s.loss > 5 ? '#f87171' : (s.loss > 0 ? '#fbbf24' : '');
+    draw(s);
+  }
+
+  function draw() {
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const pad = { l: 8, r: 8, t: 10, b: 8 };
+    const cw = w - pad.l - pad.r, ch = h - pad.t - pad.b;
+    const vals = samples;
+    const good = vals.filter(Number.isFinite);
+    let top = good.length ? Math.max(...good) : 100;
+    top = Math.max(top * 1.25, 20);
+
+    // horizontal grid
+    ctx.strokeStyle = 'rgba(255,255,255,.05)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const y = pad.t + (ch * i) / 4;
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + cw, y); ctx.stroke();
+    }
+
+    if (vals.length < 2) return;
+    const n = vals.length;
+    const xFor = (i) => pad.l + (cw * i) / (MAX - 1);
+    const yFor = (v) => pad.t + ch - (Math.min(v, top) / top) * ch;
+
+    // split into segments so losses break the line
+    let seg = [];
+    const segments = [];
+    for (let i = 0; i < n; i++) {
+      if (Number.isFinite(vals[i])) seg.push([i, vals[i]]);
+      else { if (seg.length) segments.push(seg); seg = []; }
+    }
+    if (seg.length) segments.push(seg);
+
+    const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + ch);
+    grad.addColorStop(0, 'rgba(94,234,212,.28)');
+    grad.addColorStop(1, 'rgba(94,234,212,0)');
+
+    for (const s of segments) {
+      if (s.length < 2) continue;
+      // fill
+      ctx.beginPath();
+      ctx.moveTo(xFor(s[0][0]), pad.t + ch);
+      for (const [i, v] of s) ctx.lineTo(xFor(i), yFor(v));
+      ctx.lineTo(xFor(s[s.length - 1][0]), pad.t + ch);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // line
+      ctx.beginPath();
+      for (let k = 0; k < s.length; k++) {
+        const [i, v] = s[k];
+        if (k === 0) ctx.moveTo(xFor(i), yFor(v));
+        else ctx.lineTo(xFor(i), yFor(v));
+      }
+      ctx.strokeStyle = '#5eead4';
+      ctx.lineWidth = 2;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.shadowColor = 'rgba(94,234,212,.5)';
+      ctx.shadowBlur = 8;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+
+    // last point
+    const lastIdx = vals.map((v, i) => Number.isFinite(v) ? i : -1).filter((i) => i >= 0).pop();
+    if (lastIdx != null) {
+      const v = vals[lastIdx];
+      ctx.beginPath();
+      ctx.arc(xFor(lastIdx), yFor(v), 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = colorFor(v);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,.4)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+
+  async function loadInfo() {
+    try {
+      const r = await fetch('/info', { cache: 'no-store' });
+      const d = await r.json();
+      el('sHost').textContent = d.hostname || '—';
+      el('sOs').textContent = d.os || '—';
+      el('sArch').textContent = d.arch || '—';
+      el('sUp').textContent = d.uptime != null ? d.uptime + ' s' : '—';
+      const u = new URL(location.href);
+      el('sUrl').textContent = u.host;
+      if (/opentunnel\.xyz$/.test(u.hostname)) sub.textContent = 'round-trip to this server · via OpenTunnel';
+    } catch (e) { /* ignore */ }
+  }
+
+  function schedule() {
+    clearInterval(timer);
+    if (!running) return;
+    timer = setInterval(probe, Number(intervalSel.value));
+  }
+
+  toggleBtn.addEventListener('click', () => {
+    running = !running;
+    toggleBtn.textContent = running ? 'Stop' : 'Start';
+    toggleBtn.classList.toggle('primary', running);
+    if (running) { setLive(true); stateText.textContent = 'resuming…'; schedule(); probe(); }
+    else { clearInterval(timer); dot.classList.remove('live','down'); stateText.textContent = 'paused'; }
+  });
+
+  resetBtn.addEventListener('click', () => {
+    samples.length = 0; sent = 0; failed = 0; warmup = 0;
+    valueEl.textContent = '--'; valueEl.style.color = '';
+    ['min','avg','max','jitter'].forEach((id) => (el(id).textContent = '--'));
+    lossEl.innerHTML = '0<small>%</small>'; lossEl.style.color = '';
+    sampleCountEl.textContent = '0 samples';
+    stateText.textContent = running ? 'waiting…' : 'paused';
+    draw();
+  });
+
+  intervalSel.addEventListener('change', schedule);
+
+  window.addEventListener('resize', draw);
+
+  loadInfo();
+  probe();
+  schedule();
+})();
+</script>
+</body>
+</html>

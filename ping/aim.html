@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WebRTC Aim Test — Real Lag Meter</title>
+<style>
+  :root{
+    --bg:#0a0d13; --panel:#111722; --panel2:#0d131d; --line:#1e2836;
+    --text:#e7edf5; --muted:#8697ab; --teal:#5eead4; --green:#4ade80;
+    --amber:#fbbf24; --red:#f87171; --violet:#818cf8; --pink:#ec4899;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;min-height:100vh;color:var(--text);
+    background:radial-gradient(1100px 560px at 12% -10%,#122130 0,transparent 55%),radial-gradient(900px 500px at 110% 8%,#161226 0,transparent 50%),var(--bg);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;padding:24px 16px 44px;
+  }
+  .wrap{max-width:980px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand h1{font-size:19px;margin:0;font-weight:650}
+  .brand .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .brand a{color:var(--teal)}
+  .dot{width:11px;height:11px;border-radius:50%;background:var(--muted);transition:.3s}
+  .dot.live{background:var(--teal);box-shadow:0 0 0 6px rgba(94,234,212,.12);animation:pulse 1.8s infinite}
+  .dot.bad{background:var(--red);box-shadow:0 0 0 6px rgba(248,113,113,.12)}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(94,234,212,.28)}70%{box-shadow:0 0 0 9px rgba(94,234,212,0)}100%{box-shadow:0 0 0 0 rgba(94,234,212,0)}}
+  button{font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:var(--text);background:#1a2331;border:1px solid var(--line);padding:9px 15px;border-radius:9px;transition:.15s}
+  button:hover{background:#222d3e;border-color:#2c3a4e}
+  button.primary{background:linear-gradient(180deg,#1f6f63,#15564d);border-color:#2a8577;color:#eafffb}
+  button.primary:hover{filter:brightness(1.08)}
+  button:disabled{opacity:.5;cursor:default}
+  select{font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;color:var(--text);background:#1a2331;border:1px solid var(--line);padding:8px 10px;border-radius:9px}
+  select:hover{background:#222d3e;border-color:#2c3a4e}
+
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+  @media(max-width:840px){.layout{grid-template-columns:1fr}}
+
+  .video-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 24px 60px -34px #000}
+  .video-wrap{position:relative;aspect-ratio:16/9;background:#05070a;cursor:none;touch-action:none;user-select:none;overflow:hidden}
+  video{width:100%;height:100%;object-fit:contain;display:block;background:#05070a}
+  .overlay{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+  .placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--muted);text-align:center;padding:24px;cursor:default}
+  .placeholder b{color:var(--text);font-size:15px}
+  .placeholder .spin{width:26px;height:26px;border-radius:50%;border:2px solid #24303f;border-top-color:var(--pink);animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .badge{position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.6px;padding:5px 9px;border-radius:7px;background:rgba(5,7,10,.68);border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(6px)}
+  .badge .b-dot{width:7px;height:7px;border-radius:50%;background:var(--red)}
+  .badge.live .b-dot{background:var(--teal);animation:pulse 1.4s infinite}
+  .video-foot{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);flex-wrap:wrap}
+  .video-foot b{color:var(--text);font-weight:600}
+
+  .side{display:flex;flex-direction:column;gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+  .big{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:44px;font-weight:700;line-height:1;letter-spacing:-1.5px;font-variant-numeric:tabular-nums;transition:color .3s}
+  .big small{font-size:15px;color:var(--muted);font-weight:600;letter-spacing:0}
+  .card .label{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .mini{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+  .mini .k{font-size:10px;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)}
+  .mini .v{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:15px;font-weight:650;margin-top:3px;font-variant-numeric:tabular-nums}
+  canvas.chart{width:100%;height:74px;display:block;margin-top:10px}
+
+  .transport{font-size:12.5px;line-height:1.5}
+  .transport .row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed #1b2431}
+  .transport .row:last-child{border-bottom:0}
+  .transport .val{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--text);text-align:right;word-break:break-all}
+  .pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.4px;padding:3px 8px;border-radius:6px;border:1px solid transparent}
+  .pill.good{background:rgba(74,222,128,.12);border-color:rgba(74,222,128,.35);color:#86efac}
+  .pill.warn{background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.35);color:#fde68a}
+  .pill.bad{background:rgba(248,113,113,.12);border-color:rgba(248,113,113,.35);color:#fca5a5}
+  .pill.neutral{background:rgba(134,151,171,.12);border-color:rgba(134,151,171,.3);color:#cbd5e1}
+
+  details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+  summary{cursor:pointer;font-size:12.5px;color:var(--muted);user-select:none}
+  details input{width:100%;margin-top:8px;font:inherit;font-size:12.5px;color:var(--text);background:#0b1119;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .hint{font-size:11.5px;color:#6f8095;line-height:1.5;margin-top:10px}
+  .err{color:#fca5a5;font-size:12.5px;line-height:1.5;margin-top:8px;white-space:pre-wrap}
+  a{color:var(--teal);text-decoration:none}
+  .help{margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:12.5px;line-height:1.6;color:var(--muted)}
+  .help b{color:var(--text)}
+  .help .k{color:var(--pink);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="dot" id="dot"></div>
+      <div>
+        <h1>WebRTC Aim Test — real lag meter</h1>
+        <div class="sub">click the moving orb · the gap is your latency · <a href="/gzdoom">GZDoom HD →</a> <a href="/doom">Real Doom →</a> · <a href="/game">Pong →</a></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <select id="quality" title="Stream quality (applies on Start / change)">
+        <option value="smooth" selected>Smooth · 480p·20</option>
+        <option value="balanced">Balanced · 360p·24</option>
+        <option value="sharp">Sharp · 360p·30</option>
+      </select>
+      <select id="speed" title="Orb speed — raise it until you start missing">
+        <option value="slow">Orb · slow</option>
+        <option value="normal" selected>Orb · normal</option>
+        <option value="fast">Orb · fast</option>
+      </select>
+      <button id="connect" class="primary">Start test</button>
+      <button id="stop" disabled>Stop</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section class="video-card">
+      <div class="video-wrap" id="stage">
+        <video id="video" autoplay muted playsinline></video>
+        <canvas class="overlay" id="overlay"></canvas>
+        <div class="placeholder" id="placeholder">
+          <div class="spin" id="spin" style="display:none"></div>
+          <b id="phTitle">Press “Start test”</b>
+          <span id="phText">An orb will move across the screen. Click it as accurately as you can — the server compares your click with where the orb actually was.</span>
+        </div>
+        <div class="badge" id="badge"><span class="b-dot"></span><span id="badgeText">OFFLINE</span></div>
+      </div>
+      <div class="video-foot">
+        <span>video <b id="fps">—</b> · <b id="res">—</b> · <b id="bitrate">—</b></span>
+        <span>jitter buffer <b id="jb">—</b> · dropped <b id="dropped">—</b></span>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card">
+        <div class="label">Measured aim lag</div>
+        <div class="big" id="aimLag">— <small>ms</small></div>
+        <div class="grid2">
+          <div class="mini"><div class="k">Accuracy</div><div class="v" id="acc">—</div></div>
+          <div class="mini"><div class="k">Streak</div><div class="v" id="streak">0</div></div>
+          <div class="mini"><div class="k">Last miss</div><div class="v" id="lastDist">—</div></div>
+          <div class="mini"><div class="k">Avg miss</div><div class="v" id="avgDist">—</div></div>
+        </div>
+        <div class="hint" id="verdict">Click the orb to get a reading.</div>
+      </div>
+
+      <div class="card">
+        <div class="label">Network RTT (data channel)</div>
+        <div class="big" style="font-size:32px" id="rtt">— <small>ms</small></div>
+        <canvas class="chart" id="chart"></canvas>
+        <div class="grid2">
+          <div class="mini"><div class="k">Min</div><div class="v" id="min">—</div></div>
+          <div class="mini"><div class="k">Avg</div><div class="v" id="avg">—</div></div>
+          <div class="mini"><div class="k">Max</div><div class="v" id="max">—</div></div>
+          <div class="mini"><div class="k">Jitter</div><div class="v" id="jit">—</div></div>
+        </div>
+      </div>
+
+      <div class="card transport">
+        <div class="label" style="margin-bottom:8px">Transport</div>
+        <div class="row"><span>State</span><span class="val" id="tState">idle</span></div>
+        <div class="row"><span>Path</span><span class="val" id="tPath">—</span></div>
+        <div class="row"><span>Verdict</span><span class="val"><span class="pill neutral" id="tVerdict">—</span></span></div>
+        <div class="err" id="err"></div>
+        <details>
+          <summary>Use a TURN relay (if direct UDP fails)</summary>
+          <input id="turnUrl" placeholder="turn:host:3478  (comma-separate for several)" />
+          <input id="turnUser" placeholder="TURN username" />
+          <input id="turnPass" type="password" placeholder="TURN password" />
+          <div class="hint">Both peers use the same relay. Leave blank to test direct UDP.</div>
+        </details>
+      </div>
+    </aside>
+  </div>
+
+  <div class="help">
+    <b>How the number is derived:</b> the orb moves at <b id="helpSpeed">210 px/s</b> and has a <b>34 px</b> hit radius,
+    so you can only hit it if your total lag is under roughly <b id="helpWindow">160 ms</b>. When you click, the server
+    looks up where the orb actually was at that instant. The distance between your click and the orb,
+    divided by the orb speed, is your <span class="k">video + input latency</span>. The line drawn on the
+    video after each click is that gap. Hitting consistently = low lag; a long red line = high lag.
+    <br><b>To bracket your lag:</b> start on <b>slow</b>, then raise the orb speed until you start missing —
+    the speed where hits collapse is your latency threshold.
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const video = $('video'), stage = $('stage'), overlay = $('overlay'), octx = overlay.getContext('2d');
+  const dot = $('dot'), badge = $('badge'), badgeText = $('badgeText');
+  const placeholder = $('placeholder'), spin = $('spin'), phTitle = $('phTitle'), phText = $('phText');
+  const connectBtn = $('connect'), stopBtn = $('stop');
+
+  const GW = 640, GH = 360;  // server render world size
+  const SPEEDS = { slow: 120, normal: 210, fast: 320 };
+
+  function updateHelp() {
+    const sp = SPEEDS[$('speed').value] || 210;
+    $('helpSpeed').textContent = sp + ' px/s';
+    $('helpWindow').textContent = Math.round(34 / sp * 1000) + ' ms';
+  }
+
+  const S = {
+    pc: null, dc: null, rtts: [], sent: 0, lost: 0, pending: new Map(),
+    pingTimer: null, lossTimer: null, statsTimer: null,
+    prevBytes: null, prevTs: null, closedByUser: false,
+    pointer: null, lastRtt: 0,
+    result: null,          // {hit, lag, cx, cy, tx, ty, at}
+    hits: 0, misses: 0,
+  };
+
+  const fmt = (n, d = 0) => Number.isFinite(n) ? n.toFixed(d) : '—';
+  const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+
+  function setPlaceholder(title, text, spinning) {
+    placeholder.style.display = 'flex';
+    phTitle.textContent = title; phText.textContent = text;
+    spin.style.display = spinning ? 'block' : 'none';
+  }
+  function hidePlaceholder() { placeholder.style.display = 'none'; }
+  function setBadge(kind, text) {
+    badge.className = 'badge' + (kind === 'live' ? ' live' : '');
+    badgeText.textContent = text;
+    dot.className = 'dot' + (kind === 'live' ? ' live' : (kind === 'bad' ? ' bad' : ''));
+  }
+  function error(msg) { $('err').textContent = msg || ''; }
+
+  function iceServers() {
+    const servers = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+    const url = $('turnUrl').value.trim();
+    if (url) {
+      servers.push({
+        urls: url.split(',').map((s) => s.trim()).filter(Boolean),
+        username: $('turnUser').value.trim(),
+        credential: $('turnPass').value,
+      });
+    }
+    return servers;
+  }
+
+  function waitIce(pc) {
+    return new Promise((resolve) => {
+      if (pc.iceGatheringState === 'complete') return resolve();
+      let done = false;
+      const finish = () => { if (!done) { done = true; resolve(); } };
+      const to = setTimeout(finish, 9000);
+      pc.addEventListener('icegatheringstatechange', () => {
+        if (pc.iceGatheringState === 'complete') { clearTimeout(to); finish(); }
+      });
+    });
+  }
+
+  function resetMetrics() {
+    S.rtts = []; S.sent = 0; S.lost = 0; S.pending.clear();
+    S.prevBytes = null; S.prevTs = null; S.lastRtt = 0;
+    S.result = null; S.hits = 0; S.misses = 0;
+    ['min', 'avg', 'max', 'jit'].forEach((id) => ($(id).textContent = '—'));
+    $('rtt').innerHTML = '— <small>ms</small>'; $('rtt').style.color = '';
+    $('aimLag').innerHTML = '— <small>ms</small>'; $('aimLag').style.color = '';
+    $('acc').textContent = '—'; $('streak').textContent = '0';
+    $('lastDist').textContent = '—'; $('avgDist').textContent = '—';
+    $('verdict').textContent = 'Click the orb to get a reading.';
+    $('fps').textContent = '—'; $('res').textContent = '—'; $('bitrate').textContent = '—';
+    $('jb').textContent = '—'; $('dropped').textContent = '—';
+    drawChart();
+  }
+
+  function cleanup() {
+    if (S.pingTimer) clearInterval(S.pingTimer);
+    if (S.lossTimer) clearInterval(S.lossTimer);
+    if (S.statsTimer) clearInterval(S.statsTimer);
+    S.pingTimer = S.lossTimer = S.statsTimer = null;
+    if (S.dc) { try { S.dc.close(); } catch (e) {} }
+    if (S.pc) { try { S.pc.close(); } catch (e) {} }
+    S.dc = null; S.pc = null;
+    video.srcObject = null;
+  }
+
+  async function connect() {
+    cleanup();
+    S.closedByUser = false;
+    resetMetrics();
+    error('');
+    connectBtn.disabled = true; stopBtn.disabled = false;
+    setBadge('', 'CONNECTING');
+    setPlaceholder('Connecting…', 'Negotiating WebRTC and starting the aim test.', true);
+    $('tState').textContent = 'connecting';
+    $('tPath').textContent = '—';
+    $('tVerdict').className = 'pill neutral'; $('tVerdict').textContent = '…';
+
+    const servers = iceServers();
+    const pc = new RTCPeerConnection({ iceServers: servers, iceTransportPolicy: 'all' });
+    S.pc = pc;
+
+    pc.ontrack = (ev) => {
+      try { ev.receiver.jitterBufferTarget = 60; } catch (err) {}
+      try { ev.receiver.playoutDelayHint = 0.06; } catch (err) {}
+      hidePlaceholder();
+      video.srcObject = ev.streams[0] || new MediaStream([ev.track]);
+      video.play().catch(() => {});
+      setBadge('live', 'LIVE');
+    };
+    pc.onconnectionstatechange = () => {
+      $('tState').textContent = pc.connectionState;
+      if (pc.connectionState === 'connected') { setBadge('live', 'LIVE'); error(''); }
+      if (pc.connectionState === 'failed') {
+        setBadge('bad', 'FAILED');
+        error('ICE could not establish a path. Your NAT may block UDP. Add a TURN relay and retry.');
+        setPlaceholder('Connection failed', 'No usable UDP path. Add a TURN relay and retry.', false);
+        connectBtn.disabled = false; stopBtn.disabled = true;
+        cleanup();
+      }
+      if (pc.connectionState === 'disconnected') setBadge('', 'RECONNECTING');
+    };
+    pc.onicecandidateerror = (e) => {
+      if (e.errorCode >= 300 && e.errorCode <= 699) {
+        error(`STUN/TURN error ${e.errorCode}${e.url ? ' @ ' + e.url : ''}${e.errorText ? ': ' + e.errorText : ''}`);
+      }
+    };
+
+    const dc = pc.createDataChannel('aim', { ordered: true });
+    S.dc = dc;
+    dc.onopen = () => { error(''); startPing(); startStats(); sendPing(); };
+    dc.onclose = () => { stopPing(); };
+    dc.onmessage = (e) => {
+      let m;
+      try { m = JSON.parse(e.data); } catch (err) { return; }
+      if (!m) return;
+      if (m.type === 'pong' && typeof m.t === 'number') {
+        const rtt = performance.now() - m.t;
+        S.lastRtt = rtt;
+        S.rtts.push(rtt);
+        if (S.rtts.length > 240) S.rtts.shift();
+        renderRtt(rtt);
+      } else if (m.type === 'result') {
+        handleResult(m);
+      }
+    };
+
+    pc.addTransceiver('video', { direction: 'recvonly' });
+
+    try {
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await waitIce(pc);
+      const res = await fetch('/offer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sdp: pc.localDescription.sdp, type: pc.localDescription.type,
+          iceServers: servers, mode: 'aim', quality: $('quality').value,
+          speed: $('speed').value,
+        }),
+      });
+      if (!res.ok) throw new Error('signaling failed: HTTP ' + res.status);
+      const answer = await res.json();
+      await pc.setRemoteDescription(answer);
+      connectBtn.disabled = false;
+    } catch (e) {
+      error('Signaling error: ' + e.message);
+      setBadge('bad', 'ERROR');
+      setPlaceholder('Could not connect', e.message, false);
+      connectBtn.disabled = false; stopBtn.disabled = true;
+      cleanup();
+    }
+  }
+
+  function stop() {
+    S.closedByUser = true;
+    cleanup();
+    setBadge('', 'OFFLINE');
+    $('tState').textContent = 'idle';
+    $('tVerdict').className = 'pill neutral'; $('tVerdict').textContent = '—';
+    setPlaceholder('Stopped', 'Press “Start test” to run it again.', false);
+    connectBtn.disabled = false; stopBtn.disabled = true;
+  }
+
+  function handleResult(m) {
+    S.hits = m.hits || 0; S.misses = m.misses || 0;
+    const total = S.hits + S.misses;
+    S.result = {
+      hit: !!m.hit, cx: m.cx, cy: m.cy, tx: m.tx, ty: m.ty,
+      lag: m.lag, dist: m.dist, at: performance.now(),
+    };
+
+    $('acc').textContent = total ? Math.round((S.hits / total) * 100) + '%' : '—';
+    $('streak').textContent = `${m.streak} · best ${m.best}`;
+    $('lastDist').textContent = fmt(m.dist, 0) + ' px';
+    $('avgDist').textContent = fmt(m.avg_dist, 0) + ' px';
+
+    const lag = m.lag;
+    const el = $('aimLag');
+    el.innerHTML = fmt(lag, 0) + ' <small>ms</small>';
+    el.style.color = lag < 80 ? 'var(--green)' : lag < 160 ? 'var(--amber)' : 'var(--red)';
+
+    const v = $('verdict');
+    if (m.hit) { v.textContent = `Hit! Orb was ${fmt(m.dist, 0)} px from your click ≈ ${fmt(lag, 0)} ms.`; v.style.color = 'var(--green)'; }
+    else { v.textContent = `Miss by ${fmt(m.dist, 0)} px ≈ ${fmt(lag, 0)} ms of lag.`; v.style.color = 'var(--red)'; }
+  }
+
+  // ---- input -------------------------------------------------------------
+  function normalized(e) {
+    const r = stage.getBoundingClientRect();
+    return {
+      nx: clamp((e.clientX - r.left) / Math.max(1, r.width), 0, 1),
+      ny: clamp((e.clientY - r.top) / Math.max(1, r.height), 0, 1),
+      x: clamp(e.clientX - r.left, 0, r.width),
+      y: clamp(e.clientY - r.top, 0, r.height),
+    };
+  }
+
+  stage.addEventListener('pointermove', (e) => {
+    const p = normalized(e);
+    S.pointer = { x: p.x, y: p.y };
+  });
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const p = normalized(e);
+    S.pointer = { x: p.x, y: p.y };
+    if (!S.dc || S.dc.readyState !== 'open') return;
+    e.preventDefault();
+    try {
+      S.dc.send(JSON.stringify({ type: 'click', x: p.nx, y: p.ny, rtt: S.lastRtt, t: performance.now() }));
+    } catch (err) {}
+  });
+  stage.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // ---- overlay (instant, local) -----------------------------------------
+  function drawOverlay() {
+    const dpr = window.devicePixelRatio || 1;
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (overlay.width !== Math.round(w * dpr) || overlay.height !== Math.round(h * dpr)) {
+      overlay.width = Math.round(w * dpr); overlay.height = Math.round(h * dpr);
+    }
+    octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    octx.clearRect(0, 0, w, h);
+
+    const sx = w / GW, sy = h / GH;
+
+    // click feedback line: where you clicked -> where the orb really was
+    if (S.result) {
+      const age = performance.now() - S.result.at;
+      if (age < 900) {
+        const a = Math.max(0, 1 - age / 900);
+        const col = S.result.hit ? `rgba(74,222,128,${a})` : `rgba(248,113,113,${a})`;
+        const cx = S.result.cx * sx, cy = S.result.cy * sy;
+        const tx = S.result.tx * sx, ty = S.result.ty * sy;
+
+        octx.strokeStyle = col; octx.lineWidth = 2;
+        octx.beginPath(); octx.moveTo(cx, cy); octx.lineTo(tx, ty); octx.stroke();
+
+        octx.beginPath(); octx.arc(cx, cy, 6, 0, Math.PI * 2); octx.stroke();
+        octx.beginPath(); octx.arc(tx, ty, 16, 0, Math.PI * 2); octx.stroke();
+
+        octx.fillStyle = col;
+        octx.font = '600 12px ui-sans-serif,system-ui,sans-serif';
+        octx.fillText(`${Math.round(S.result.lag)} ms`, (cx + tx) / 2 + 8, (cy + ty) / 2 - 6);
+      }
+    }
+
+    // instant local crosshair (this is NOT delayed)
+    if (S.pointer) {
+      const { x, y } = S.pointer;
+      octx.strokeStyle = 'rgba(94,234,212,.95)'; octx.lineWidth = 1.5;
+      octx.beginPath(); octx.moveTo(x - 11, y); octx.lineTo(x + 11, y);
+      octx.moveTo(x, y - 11); octx.lineTo(x, y + 11); octx.stroke();
+      octx.beginPath(); octx.arc(x, y, 13, 0, Math.PI * 2);
+      octx.strokeStyle = 'rgba(94,234,212,.35)'; octx.stroke();
+    }
+
+    requestAnimationFrame(drawOverlay);
+  }
+
+  // ---- ping / stats ------------------------------------------------------
+  function sendPing() {
+    if (!S.dc || S.dc.readyState !== 'open') return;
+    if (S.dc.bufferedAmount > 64 * 1024) return;
+    const id = ++S.sent;
+    const t = performance.now();
+    S.pending.set(id, t);
+    try { S.dc.send(JSON.stringify({ type: 'ping', id, t })); } catch (e) {}
+  }
+  function startPing() {
+    stopPing();
+    S.pingTimer = setInterval(sendPing, 250);
+    S.lossTimer = setInterval(() => {
+      const now = performance.now();
+      for (const [id, t] of S.pending) {
+        if (now - t > 3000) { S.pending.delete(id); S.lost++; }
+      }
+    }, 500);
+  }
+  function stopPing() {
+    if (S.pingTimer) clearInterval(S.pingTimer);
+    if (S.lossTimer) clearInterval(S.lossTimer);
+    S.pingTimer = S.lossTimer = null;
+  }
+
+  function renderRtt(rtt) {
+    const good = S.rtts.filter(Number.isFinite);
+    if (!good.length) return;
+    const min = Math.min(...good), max = Math.max(...good);
+    const avg = good.reduce((a, b) => a + b, 0) / good.length;
+    let j = 0;
+    for (let i = 1; i < good.length; i++) j += Math.abs(good[i] - good[i - 1]);
+    const jitter = good.length > 1 ? j / (good.length - 1) : 0;
+
+    const v = $('rtt');
+    v.innerHTML = fmt(rtt, rtt >= 100 ? 0 : 1) + ' <small>ms</small>';
+    v.style.color = rtt < 60 ? 'var(--green)' : rtt < 120 ? 'var(--amber)' : 'var(--red)';
+    $('min').textContent = fmt(min, 1) + ' ms';
+    $('avg').textContent = fmt(avg, 1) + ' ms';
+    $('max').textContent = fmt(max, 1) + ' ms';
+    $('jit').textContent = fmt(jitter, 1) + ' ms';
+    drawChart();
+  }
+
+  function drawChart() {
+    const c = $('chart');
+    const dpr = window.devicePixelRatio || 1;
+    const w = c.clientWidth, h = c.clientHeight;
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+      c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+    }
+    const ctx = c.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const vals = S.rtts;
+    const good = vals.filter(Number.isFinite);
+    let top = good.length ? Math.max(...good) : 100;
+    top = Math.max(top * 1.3, 20);
+    const pad = 6, cw = w - pad * 2, ch = h - pad * 2;
+
+    ctx.strokeStyle = 'rgba(255,255,255,.06)';
+    for (let i = 0; i <= 3; i++) {
+      const y = pad + (ch * i) / 3;
+      ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(pad + cw, y); ctx.stroke();
+    }
+    if (vals.length < 2) return;
+    const n = vals.length;
+    const xFor = (i) => pad + (cw * i) / Math.max(n - 1, 1);
+    const yFor = (v) => pad + ch - clamp(v / top, 0, 1) * ch;
+
+    let seg = []; const segs = [];
+    for (let i = 0; i < n; i++) {
+      if (Number.isFinite(vals[i])) seg.push([i, vals[i]]);
+      else { if (seg.length) segs.push(seg); seg = []; }
+    }
+    if (seg.length) segs.push(seg);
+
+    const grad = ctx.createLinearGradient(0, pad, 0, pad + ch);
+    grad.addColorStop(0, 'rgba(94,234,212,.30)');
+    grad.addColorStop(1, 'rgba(94,234,212,0)');
+
+    for (const s of segs) {
+      if (s.length < 2) continue;
+      ctx.beginPath();
+      ctx.moveTo(xFor(s[0][0]), pad + ch);
+      for (const [i, v] of s) ctx.lineTo(xFor(i), yFor(v));
+      ctx.lineTo(xFor(s[s.length - 1][0]), pad + ch);
+      ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
+
+      ctx.beginPath();
+      for (let k = 0; k < s.length; k++) {
+        const [i, v] = s[k];
+        if (k === 0) ctx.moveTo(xFor(i), yFor(v)); else ctx.lineTo(xFor(i), yFor(v));
+      }
+      ctx.strokeStyle = '#5eead4'; ctx.lineWidth = 1.8; ctx.lineJoin = 'round';
+      ctx.shadowColor = 'rgba(94,234,212,.5)'; ctx.shadowBlur = 6;
+      ctx.stroke(); ctx.shadowBlur = 0;
+    }
+  }
+
+  function startStats() {
+    if (S.statsTimer) clearInterval(S.statsTimer);
+    S.statsTimer = setInterval(sampleStats, 1000);
+    sampleStats();
+  }
+
+  async function sampleStats() {
+    if (!S.pc || S.pc.connectionState === 'closed') return;
+    let stats;
+    try { stats = await S.pc.getStats(); } catch (e) { return; }
+
+    let transport = null, pair = null, inbound = null;
+    stats.forEach((r) => {
+      if (r.type === 'transport') transport = r;
+      if (r.type === 'inbound-rtp' && r.kind === 'video') inbound = r;
+    });
+    if (transport && transport.selectedCandidatePairId) pair = stats.get(transport.selectedCandidatePairId);
+    if (!pair) {
+      stats.forEach((r) => {
+        if (r.type === 'candidate-pair' && r.state === 'succeeded' && (r.nominated || r.selected)) pair = r;
+      });
+    }
+
+    if (pair) {
+      const l = stats.get(pair.localCandidateId);
+      const rr = stats.get(pair.remoteCandidateId);
+      const proto = (l && l.protocol) || (rr && rr.protocol) || '?';
+      const lType = (l && l.candidateType) || '?';
+      const rType = (rr && rr.candidateType) || '?';
+      const relayed = lType === 'relay' || rType === 'relay';
+      $('tPath').innerHTML = `<span class="pill ${relayed ? 'warn' : 'good'}">${proto.toUpperCase()}</span> ${lType} ↔ ${rType}`;
+      const verdict = $('tVerdict');
+      if (proto === 'udp' && !relayed) { verdict.className = 'pill good'; verdict.textContent = 'DIRECT UDP'; }
+      else if (proto === 'udp' && relayed) { verdict.className = 'pill warn'; verdict.textContent = 'UDP via relay'; }
+      else { verdict.className = 'pill bad'; verdict.textContent = 'TCP fallback'; }
+    }
+
+    if (inbound) {
+      $('fps').textContent = fmt(inbound.framesPerSecond, 0) + ' fps';
+      if (inbound.frameWidth) $('res').textContent = `${inbound.frameWidth}×${inbound.frameHeight}`;
+      if (inbound.framesDropped != null) $('dropped').textContent = inbound.framesDropped;
+      if (inbound.jitterBufferDelay != null && inbound.jitterBufferEmittedCount) {
+        const jb = (inbound.jitterBufferDelay / inbound.jitterBufferEmittedCount) * 1000;
+        $('jb').textContent = fmt(jb, 0) + ' ms';
+      }
+      const bytes = inbound.bytesReceived, ts = inbound.timestamp;
+      if (S.prevBytes != null && S.prevTs != null && ts > S.prevTs) {
+        const kbps = ((bytes - S.prevBytes) * 8) / ((ts - S.prevTs) / 1000) / 1000;
+        $('bitrate').textContent = fmt(kbps, 0) + ' kbps';
+      }
+      S.prevBytes = bytes; S.prevTs = ts;
+    }
+  }
+
+  connectBtn.addEventListener('click', connect);
+  stopBtn.addEventListener('click', stop);
+  function reconnectIfLive() {
+    if (S.pc && S.pc.connectionState === 'connected') connect();
+  }
+  $('quality').addEventListener('change', reconnectIfLive);
+  $('speed').addEventListener('change', () => { updateHelp(); reconnectIfLive(); });
+  updateHelp();
+  window.addEventListener('resize', drawChart);
+  drawChart();
+  requestAnimationFrame(drawOverlay);
+})();
+</script>
+</body>
+</html>
