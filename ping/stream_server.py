@@ -1287,6 +1287,7 @@ class RunnerGame:
         if self.over:
             self.crash_t += dt
             self.speed = max(0.0, self.speed - 26 * dt)
+            self.best = max(self.best, self.score)
         else:
             self.speed = min(23.0, 8.0 + self.elapsed * 0.14)
         prev_dist = self.distance
@@ -1453,7 +1454,13 @@ class RunnerGame:
             else:
                 self._draw_overhead(d, it, rel)
 
-        self._draw_player(d)
+        # player drawn at 80% scale via an overlay so center-lane obstacles
+        # stay readable above/behind the character longer
+        _ov = Image.new("RGBA", (self.RW, self.RH), (0, 0, 0, 0))
+        self._draw_player(ImageDraw.Draw(_ov))
+        _ov = _ov.resize((384, 216), Image.BILINEAR)
+        img.paste(_ov, ((self.RW - 384) // 2, self.RH - 216), _ov)
+        d = ImageDraw.Draw(img)
 
         # coin popups
         for p in self.popups:
@@ -2057,6 +2064,10 @@ async def fps_page(request):
     return web.FileResponse(os.path.join(HERE, "fps.html"))
 
 
+async def run_page(request):
+    return web.FileResponse(os.path.join(HERE, "run.html"))
+
+
 async def health(request):
     return web.Response(text="ok")
 
@@ -2091,7 +2102,10 @@ async def offer(request):
         if qname not in QUALITY:
             qname = DEFAULT_QUALITY
         q = QUALITY[qname]
-        if mode == "fps":
+        if mode == "run":
+            q = RUNNER_QUALITY.get(qname, RUNNER_QUALITY["smooth"])
+            game = RunnerGame()
+        elif mode == "fps":
             game = FpsGame()
         elif mode == "game":
             game = PongGame()
@@ -2169,6 +2183,8 @@ async def offer(request):
         )
     elif mode == "doom":
         track = DoomTrack(get_capture(), fps=q["fps"], size=q["size"])
+    elif isinstance(game, RunnerGame):
+        track = RunnerTrack(game, fps=q["fps"], size=q["size"])
     elif isinstance(game, FpsGame):
         track = FpsTrack(game, fps=q["fps"], size=q["size"])
     elif isinstance(game, AimGame):
@@ -2211,6 +2227,7 @@ def make_app():
     app.router.add_get("/doom", doom_page)
     app.router.add_get("/gzdoom", gzdoom_page)
     app.router.add_get("/fps", fps_page)
+    app.router.add_get("/run", run_page)
     app.router.add_get("/health", health)
     app.router.add_get("/favicon.ico", lambda r: web.Response(status=204))
     app.router.add_post("/offer", offer)

@@ -1,24 +1,6 @@
 webrtc stream test on http://127.0.0.1:8770
 env -> none
-pc state -> connecting (fps)
-pc state -> connected (fps)
-datachannel opened: fps (fps)
-pc state -> closed (fps)
-pc state -> connecting (fps)
-pc state -> connected (fps)
-datachannel opened: fps (fps)
-pc state -> closed (fps)
-env -> doom
-pc state -> connecting (doom)
-pc state -> connected (doom)
-datachannel opened: grab (doom)
-env -> none
-pc state -> connecting (fps)
-pc state -> closed (doom)
-pc state -> connecting (fps)
-pc state -> connected (fps)
-datachannel opened: grab (fps)
-pc state -> connected (fps)
-datachannel opened: fps (fps)
-pc state -> closed (fps)
-pc state -> closed (fps)
+pc state -> connecting (run)
+pc state -> connected (run)
+datachannel opened: grab (run)
+pc state -> closed (run)
