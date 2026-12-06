@@ -1073,6 +1073,602 @@ class FpsTrack(PacedTrack):
         return self._pack(self.game.render(self._size), pts)
 
 
+class RunnerGame:
+    """Subway-Surfers-style endless runner, rendered server-side at 480x270.
+
+    Three lanes, jump/slide/lane-switch actions arrive as discrete
+    {type:'input', action, t} messages (acked with game state). Obstacles
+    are placed on a repeating track; trains occupy a lane segment,
+    barriers must be jumped, overhead signs must be slid under. Speed
+    ramps with distance. Everything is drawn procedurally with PIL:
+    sunset sky + parallax skyline, sleepers/rails, passing buildings and
+    lamps, coins, trains, and a back-view runner character.
+    """
+
+    RW, RH = 480, 270
+    HORIZON = 150
+    CX = 240
+    LANE_PX0 = 92  # px per lane-width at the player plane
+
+    def __init__(self):
+        self.last_t = time.monotonic()
+        self.font_hud = load_font(15, False)
+        self.font_score = load_font(26)
+        self.font_big = load_font(38)
+        self.sky = self._make_sky()
+        self.skyline = self._make_skyline()
+        self.best = 0
+        self._reset()
+
+    # -- assets ------------------------------------------------------------
+    def _make_sky(self):
+        img = Image.new("RGB", (self.RW, self.RH), (43, 35, 80))
+        d = ImageDraw.Draw(img)
+        stops = [(0, (43, 35, 80)), (70, (122, 63, 105)), (115, (214, 105, 84)), (self.HORIZON, (242, 166, 90))]
+        for i in range(len(stops) - 1):
+            y0, c0 = stops[i]
+            y1, c1 = stops[i + 1]
+            for y in range(y0, y1):
+                t = (y - y0) / max(1, y1 - y0)
+                d.line([(0, y), (self.RW, y)], fill=tuple(int(a + (b - a) * t) for a, b in zip(c0, c1)))
+        # sun, low over the horizon
+        sx, sy = 368, 128
+        for r, c in [(34, (247, 178, 103)), (26, (255, 201, 107)), (19, (255, 220, 140))]:
+            d.ellipse([sx - r, sy - r, sx + r, sy + r], fill=c)
+        # ground base (track/sleepers are drawn over this per-frame)
+        for y in range(self.HORIZON, self.RH):
+            t = (y - self.HORIZON) / max(1, self.RH - self.HORIZON)
+            c = tuple(int(a + (b - a) * t) for a, b in zip((122, 98, 76), (74, 60, 48)))
+            d.line([(0, y), (self.RW, y)], fill=c)
+        return img
+
+    def _make_skyline(self):
+        img = Image.new("RGBA", (960, 120), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        rng = random.Random(7)
+        x = 0
+        while x < 960:
+            bw = rng.randint(28, 66)
+            bh = rng.randint(38, 108)
+            col = rng.choice([(36, 31, 56), (44, 36, 64), (30, 27, 48)])
+            d.rectangle([x, 120 - bh, x + bw, 120], fill=col + (255,))
+            for wy in range(120 - bh + 6, 112, 10):
+                for wx in range(x + 5, x + bw - 5, 9):
+                    if rng.random() < 0.45:
+                        d.rectangle([wx, wy, wx + 3, wy + 4], fill=(255, 210, 122, 210))
+            x += bw + rng.randint(2, 10)
+        return img
+
+    # -- state -------------------------------------------------------------
+    def _reset(self):
+        self.distance = 0.0
+        self.elapsed = 0.0
+        self.speed = 8.0
+        self.coins = 0
+        self.score = 0
+        self.lane = 0.0        # smoothed lane position (-1, 0, 1)
+        self.target_lane = 0
+        self.jump_y = 0.0
+        self.jump_v = 0.0
+        self.slide_t = 0.0
+        self.run_phase = 0.0
+        self.over = False
+        self.crash_t = 0.0
+        self.obstacles = []
+        self.coin_list = []
+        self.scenery = []
+        self.popups = []
+        self.next_spawn_z = 48.0
+        self.next_scenery_z = 18.0
+        self.scenery_side = 1
+
+    def state(self):
+        return {
+            "score": int(self.score),
+            "coins": int(self.coins),
+            "speed": round(self.speed / 8.0, 1),
+            "best": int(self.best),
+            "over": bool(self.over),
+            "dist": int(self.distance),
+        }
+
+    def handle(self, msg):
+        a = msg.get("action")
+        if a in ("left", "right", "jump", "slide", "restart"):
+            self._action(a)
+            return
+        key = msg.get("key")
+        if key and msg.get("down"):
+            mapping = {
+                "ArrowLeft": "left", "KeyA": "left",
+                "ArrowRight": "right", "KeyD": "right",
+                "ArrowUp": "jump", "KeyW": "jump", "Space": "jump",
+                "ArrowDown": "slide", "KeyS": "slide",
+                "KeyR": "restart",
+            }
+            if key in mapping:
+                self._action(mapping[key])
+
+    def _action(self, a):
+        if self.over:
+            if a in ("restart", "jump"):
+                self._reset()
+            return
+        if a == "restart":
+            self._reset()
+        elif a == "left":
+            self.target_lane = max(-1, self.target_lane - 1)
+        elif a == "right":
+            self.target_lane = min(1, self.target_lane + 1)
+        elif a == "jump":
+            if self.jump_y <= 0:
+                self.jump_v = 7.6
+                self.jump_y = 0.02
+                self.slide_t = 0.0
+        elif a == "slide":
+            self.slide_t = 0.75
+            if self.jump_y > 0:
+                self.jump_v = -19.0
+
+    # -- spawning ----------------------------------------------------------
+    def _spawn_pattern(self, z):
+        kind = random.choice(
+            ["train1", "train1", "train2", "barriers", "overhead", "mixed", "coins", "zigzag"])
+        lanes = [-1, 0, 1]
+
+        def coin_line(lane, z0, n, h=0.6, step=1.3):
+            for i in range(n):
+                self.coin_list.append({"lane": lane, "z": z0 + i * step, "h": h, "taken": False})
+
+        def coin_arc(lane, zc):
+            for off, hh in [(-2.4, 0.6), (-1.2, 1.3), (0, 1.8), (1.2, 1.3), (2.4, 0.6)]:
+                self.coin_list.append({"lane": lane, "z": zc + off, "h": hh, "taken": False})
+
+        if kind == "train1":
+            lane = random.choice(lanes)
+            self.obstacles.append({"kind": "train", "lane": lane, "z": z, "len": random.uniform(10, 16),
+                                   "vz": 0.0, "checked": False, "oncoming": False})
+            others = [l for l in lanes if l != lane]
+            coin_line(random.choice(others), z - 6, 5)
+        elif kind == "train2":
+            free = random.choice(lanes)
+            for lane in lanes:
+                if lane == free:
+                    continue
+                self.obstacles.append({"kind": "train", "lane": lane, "z": z + random.choice([0, 5]),
+                                       "len": random.uniform(10, 15), "vz": 0.0,
+                                       "checked": False, "oncoming": False})
+            coin_line(free, z - 4, 6)
+        elif kind == "barriers":
+            chosen = random.sample(lanes, random.choice([1, 2, 2, 3]))
+            for lane in chosen:
+                self.obstacles.append({"kind": "barrier", "lane": lane, "z": z, "len": 0,
+                                       "vz": 0.0, "checked": False, "oncoming": False})
+            coin_arc(random.choice(chosen), z)
+        elif kind == "overhead":
+            chosen = random.sample(lanes, random.choice([1, 2, 2, 3]))
+            for lane in chosen:
+                self.obstacles.append({"kind": "overhead", "lane": lane, "z": z, "len": 0,
+                                       "vz": 0.0, "checked": False, "oncoming": False})
+            coin_line(random.choice(chosen), z - 3, 5)
+        elif kind == "mixed":
+            a, b, c = random.sample(lanes, 3)
+            self.obstacles.append({"kind": "train", "lane": a, "z": z, "len": random.uniform(9, 13),
+                                   "vz": 0.0, "checked": False, "oncoming": False})
+            self.obstacles.append({"kind": "barrier", "lane": b, "z": z + 3, "len": 0,
+                                   "vz": 0.0, "checked": False, "oncoming": False})
+            coin_line(c, z - 4, 6)
+        elif kind == "coins":
+            coin_line(random.choice(lanes), z, 7)
+        elif kind == "zigzag":
+            seq = [0, -1, 0, 1, 0]
+            if random.random() < 0.5:
+                seq = [-s for s in seq]
+            for i, lane in enumerate(seq):
+                self.coin_list.append({"lane": lane, "z": z + i * 3.0, "h": 0.6, "taken": False})
+
+    def _spawn_scenery(self, z, side):
+        self.scenery.append({
+            "side": side, "z": z,
+            "kind": random.choice(["building", "building", "lamp"]),
+            "h": random.uniform(2.6, 4.6),
+            "col": random.choice([(52, 58, 82), (66, 54, 74), (44, 62, 78), (78, 60, 66)]),
+            "seed": random.randint(0, 99999),
+        })
+
+    # -- simulation --------------------------------------------------------
+    def step(self):
+        now = time.monotonic()
+        dt = min(0.05, max(0.0, now - self.last_t))
+        self.last_t = now
+        if dt <= 0:
+            return
+        self.elapsed += dt
+        if self.over:
+            self.crash_t += dt
+            self.speed = max(0.0, self.speed - 26 * dt)
+        else:
+            self.speed = min(23.0, 8.0 + self.elapsed * 0.14)
+        prev_dist = self.distance
+        self.distance += self.speed * dt
+        self.score = int(self.distance * 2 + self.coins * 10)
+        self.run_phase += dt * self.speed * 1.15
+
+        # lane easing + jump/slide physics
+        self.lane += (self.target_lane - self.lane) * min(1.0, dt * 11)
+        if self.jump_y > 0 or self.jump_v != 0:
+            self.jump_y += self.jump_v * dt
+            self.jump_v -= 22.0 * dt
+            if self.jump_y <= 0:
+                self.jump_y = 0.0
+                self.jump_v = 0.0
+        self.slide_t = max(0.0, self.slide_t - dt)
+        sliding = self.slide_t > 0 and self.jump_y <= 0
+
+        # spawn ahead
+        while self.next_spawn_z < self.distance + 85:
+            self._spawn_pattern(self.next_spawn_z)
+            self.next_spawn_z += random.uniform(17, 25)
+        while self.next_scenery_z < self.distance + 75:
+            self.scenery_side *= -1
+            self._spawn_scenery(self.next_scenery_z, self.scenery_side)
+            self.next_scenery_z += random.uniform(9, 14)
+
+        # prune behind
+        self.obstacles = [o for o in self.obstacles if o["z"] + o["len"] - self.distance > -6]
+        self.coin_list = [c for c in self.coin_list if c["z"] - self.distance > -4 and not c["taken"]]
+        self.scenery = [s for s in self.scenery if s["z"] - self.distance > -6]
+
+        if self.over:
+            self._decay_popups(dt)
+            return
+
+        # oncoming objects close faster (none spawned by patterns currently,
+        # but keep the mechanics so train vz is honoured if patterns add it)
+        for o in self.obstacles:
+            if o["vz"]:
+                o["z"] -= o["vz"] * dt
+
+        def overlap(lane):
+            return abs(self.lane - lane) < 0.58
+
+        crashed = False
+        for o in self.obstacles:
+            rel = o["z"] - self.distance
+            if o["kind"] == "train":
+                if overlap(o["lane"]) and -o["len"] < rel < 0.7:
+                    crashed = True
+                    break
+            elif not o["checked"] and prev_dist - o["z"] <= 0.7 <= rel + (self.distance - prev_dist) + 0.7:
+                # crossing the player plane this step (rel just passed 0.7)
+                if rel <= 0.7 and (o["z"] - prev_dist) > 0.7:
+                    o["checked"] = True
+                    if overlap(o["lane"]):
+                        if o["kind"] == "barrier" and self.jump_y < 0.5:
+                            crashed = True
+                            break
+                        if o["kind"] == "overhead" and not sliding:
+                            crashed = True
+                            break
+        if crashed:
+            self.over = True
+            self.crash_t = 0.0
+            self.best = max(self.best, self.score)
+            self._decay_popups(dt)
+            return
+
+        # coins
+        for c in self.coin_list:
+            rel = c["z"] - self.distance
+            if abs(rel) < 0.85 and abs(self.lane - c["lane"]) < 0.62:
+                if c["h"] < 1.0 or self.jump_y > 0.45:
+                    c["taken"] = True
+                    self.coins += 1
+                    sx, sy, _ = self._proj(c["lane"], max(0.8, rel))
+                    self.popups.append({"x": sx, "y": sy - 26, "ttl": 0.8, "text": "+10"})
+        self._decay_popups(dt)
+
+    def _decay_popups(self, dt):
+        for p in self.popups:
+            p["ttl"] -= dt
+            p["y"] -= 22 * dt
+        self.popups = [p for p in self.popups if p["ttl"] > 0]
+
+    # -- projection --------------------------------------------------------
+    def _proj(self, lane_x, d):
+        persp = 1.0 / (1.0 + max(d, 0.0) * 0.20)
+        sx = self.CX + lane_x * self.LANE_PX0 * persp
+        sy = self.HORIZON + (self.RH - self.HORIZON) * persp
+        return sx, sy, persp
+
+    # -- render ------------------------------------------------------------
+    def render(self, size=(RW, RH)):
+        img = self.sky.copy()
+        d = ImageDraw.Draw(img)
+        # clouds (slow parallax)
+        for i, (cy, cw) in enumerate([(26, 54), (48, 38), (16, 44)]):
+            cx = int((i * 190 + 40 - self.distance * 1.5 - self.elapsed * 2) % (self.RW + 140)) - 70
+            d.ellipse([cx, cy, cx + cw, cy + 12], fill=(255, 214, 196))
+            d.ellipse([cx + cw * 0.3, cy - 7, cx + cw * 0.75, cy + 8], fill=(255, 214, 196))
+        # skyline, two tiles scrolling
+        off = int(self.distance * 3) % self.RW
+        for k in (0, 1):
+            img.paste(self.skyline, (k * 480 - off, self.HORIZON - 104), self.skyline)
+        d = ImageDraw.Draw(img)
+
+        # track trapezoid
+        near_l, _, _ = self._proj(-1.55, 0)
+        near_r, _, _ = self._proj(1.55, 0)
+        far_l, far_y, _ = self._proj(-1.55, 70)
+        far_r, _, _ = self._proj(1.55, 70)
+        d.polygon([(near_l, self.RH), (near_r, self.RH), (far_r, far_y), (far_l, far_y)],
+                  fill=(86, 72, 60))
+        # sleepers marching toward the camera
+        spacing = 1.4
+        first = 0.5 + (spacing - (self.distance % spacing))
+        sd = first
+        n = 0
+        while sd < 62:
+            y0 = self._proj(0, sd)[1]
+            y1 = self._proj(0, sd + 0.62)[1]
+            xl0, _, _ = self._proj(-1.55, sd)
+            xr0, _, _ = self._proj(1.55, sd)
+            xl1, _, _ = self._proj(-1.55, sd + 0.62)
+            xr1, _, _ = self._proj(1.55, sd + 0.62)
+            col = (64, 50, 38) if n % 2 == 0 else (58, 45, 34)
+            d.polygon([(xl0, y0), (xr0, y0), (xr1, y1), (xl1, y1)], fill=col)
+            sd += spacing
+            n += 1
+        # rails (segmented so width tapers with perspective)
+        for bx in (-1.5, -0.5, 0.5, 1.5):
+            dd = 0.0
+            while dd < 62:
+                x0, y0, p0 = self._proj(bx, dd)
+                x1, y1, p1 = self._proj(bx, dd + 6)
+                wdt = max(1, int(3.2 * p0))
+                d.line([(x0, y0), (x1, y1)], fill=(168, 176, 188), width=wdt)
+                dd += 6
+
+        # scenery (far to near), then obstacles+coins far to near
+        for s in sorted(self.scenery, key=lambda z: -(z["z"] - self.distance)):
+            rel = s["z"] - self.distance
+            if rel < 0.4 or rel > 62:
+                continue
+            self._draw_scenery(d, s, rel)
+        drawables = []
+        for o in self.obstacles:
+            drawables.append((-(o["z"] - self.distance), o))
+        for c in self.coin_list:
+            drawables.append((-(c["z"] - self.distance), {**c, "kind": "coin"}))
+        for _, it in sorted(drawables, key=lambda z: z[0]):
+            rel = it["z"] - self.distance
+            if rel < 0.3 or rel > 62:
+                continue
+            if it["kind"] == "coin":
+                self._draw_coin(d, it, rel)
+            elif it["kind"] == "train":
+                self._draw_train(d, it, rel)
+            elif it["kind"] == "barrier":
+                self._draw_barrier(d, it, rel)
+            else:
+                self._draw_overhead(d, it, rel)
+
+        self._draw_player(d)
+
+        # coin popups
+        for p in self.popups:
+            d.text((p["x"], p["y"]), p["text"], font=self.font_hud, fill=(251, 191, 36), anchor="mm")
+
+        # HUD
+        d.text((14, 10), f"SCORE {self.score}", font=self.font_score, fill=(255, 255, 255))
+        d.ellipse([self.RW - 92, 12, self.RW - 78, 26], fill=(251, 191, 36), outline=(180, 83, 9))
+        d.text((self.RW - 72, 10), f"{self.coins}", font=self.font_score, fill=(255, 255, 255))
+        d.text((14, self.RH - 28), f"{int(self.distance)}m", font=self.font_hud, fill=(255, 255, 255))
+        d.text((self.RW - 14, self.RH - 28), f"x{(self.speed / 8.0):.1f}", font=self.font_hud,
+               fill=(255, 255, 255), anchor="ra")
+        if self.over and self.crash_t > 0.55:
+            overlay = Image.new("RGBA", (self.RW, self.RH), (8, 6, 14, 150))
+            img_rgba = img.convert("RGBA")
+            img_rgba.alpha_composite(overlay)
+            img = img_rgba.convert("RGB")
+            d = ImageDraw.Draw(img)
+            d.rounded_rectangle([70, 62, self.RW - 70, 196], radius=14, fill=(20, 16, 34))
+            d.text((self.CX, 96), "GAME OVER", font=self.font_big, fill=(248, 113, 113), anchor="mm")
+            d.text((self.CX, 128), f"Score {self.score}   Coins {self.coins}", font=self.font_score,
+                   fill=(255, 255, 255), anchor="mm")
+            d.text((self.CX, 154), f"Best {self.best}   {int(self.distance)}m", font=self.font_hud,
+                   fill=(203, 213, 225), anchor="mm")
+            d.text((self.CX, 178), "Tap / Space to run again", font=self.font_hud,
+                   fill=(94, 234, 212), anchor="mm")
+        if size != (self.RW, self.RH):
+            img = img.resize(size, Image.BILINEAR)
+        return img
+
+    def _draw_scenery(self, d, s, rel):
+        lane_x = s["side"] * 2.95
+        sx, sy, persp = self._proj(lane_x, rel)
+        unit = self.LANE_PX0 * persp
+        if s["kind"] == "lamp":
+            top = sy - 2.6 * unit
+            d.line([(sx, sy), (sx, top)], fill=(30, 30, 38), width=max(1, int(3 * persp)))
+            arm = -s["side"] * 0.5 * unit
+            d.line([(sx, top), (sx + arm, top)], fill=(30, 30, 38), width=max(1, int(3 * persp)))
+            r = max(2, int(0.16 * unit))
+            lx, ly = sx + arm, top
+            d.ellipse([lx - r * 2, ly - r, lx + r * 2, ly + r], fill=(255, 214, 120))
+            d.ellipse([lx - r, ly - r // 2, lx + r, ly + r // 2], fill=(255, 240, 190))
+            return
+        bw = 1.7 * unit
+        bh = s["h"] * unit
+        x0, x1 = sx - bw / 2, sx + bw / 2
+        d.rectangle([x0, sy - bh, x1, sy], fill=s["col"])
+        rng = random.Random(s["seed"])
+        cols = 3
+        rows = max(2, int(s["h"]))
+        for r in range(rows):
+            for c in range(cols):
+                if rng.random() < 0.5:
+                    wx = x0 + bw * (0.15 + 0.28 * c)
+                    wy = sy - bh + bh * (0.12 + 0.8 * r / max(1, rows))
+                    d.rectangle([wx, wy, wx + max(2, bw * 0.12), wy + max(2, bh * 0.09)],
+                                fill=(255, 214, 122))
+
+    def _draw_coin(self, d, c, rel):
+        sx, sy, persp = self._proj(c["lane"], rel)
+        unit = self.LANE_PX0 * persp
+        cy = sy - c["h"] * unit
+        spin = abs(math.cos(self.elapsed * 5 + c["z"]))
+        rx = max(1.5, 0.30 * unit * (0.35 + 0.65 * spin))
+        ry = 0.30 * unit
+        d.ellipse([sx - rx, cy - ry, sx + rx, cy + ry], fill=(251, 191, 36), outline=(180, 83, 9), width=2)
+        d.ellipse([sx - rx * 0.5, cy - ry * 0.5, sx + rx * 0.5, cy + ry * 0.5], fill=(253, 224, 130))
+
+    def _draw_barrier(self, d, o, rel):
+        sx, sy, persp = self._proj(o["lane"], rel)
+        unit = self.LANE_PX0 * persp
+        bw = 0.94 * unit
+        top = sy - 0.95 * unit
+        bot = sy - 0.42 * unit
+        for lx in (sx - bw / 2 + 3, sx + bw / 2 - 3):
+            d.rectangle([lx - 2, bot, lx + 2, sy], fill=(70, 70, 78))
+        d.rounded_rectangle([sx - bw / 2, top, sx + bw / 2, bot], radius=3, fill=(234, 88, 12))
+        stripe_w = bw / 6
+        for i in range(3):
+            x = sx - bw / 2 + i * 2 * stripe_w
+            d.rectangle([x, top, x + stripe_w, bot], fill=(255, 255, 255))
+
+    def _draw_overhead(self, d, o, rel):
+        sx, sy, persp = self._proj(o["lane"], rel)
+        unit = self.LANE_PX0 * persp
+        bw = 1.04 * unit
+        top = sy - 2.05 * unit
+        bot = sy - 1.12 * unit
+        for px in (sx - bw / 2, sx + bw / 2):
+            d.rectangle([px - 2, top, px + 2, sy], fill=(52, 52, 62))
+        d.rounded_rectangle([sx - bw / 2, top, sx + bw / 2, bot], radius=3, fill=(30, 30, 40))
+        # chevrons
+        step = bw / 5
+        for i in range(5):
+            x = sx - bw / 2 + i * step
+            d.polygon([(x + 2, bot - 4), (x + step / 2, top + 4), (x + step - 2, bot - 4)],
+                      fill=(250, 204, 21))
+        for i in range(3):
+            lx = sx - bw / 3 + i * bw / 3
+            d.ellipse([lx - 3, bot + 2, lx + 3, bot + 8], fill=(248, 113, 113))
+
+    def _draw_train(self, d, o, rel):
+        sx, sy, persp = self._proj(o["lane"], rel)
+        unit = self.LANE_PX0 * persp
+        bw = 0.92 * unit
+        bh = 2.25 * unit
+        x0, x1 = sx - bw / 2, sx + bw / 2
+        top = sy - bh
+        # side extending away (draw before front face)
+        if o["len"] > 1:
+            bx, by, bp = self._proj(o["lane"], rel + o["len"])
+            bu = self.LANE_PX0 * bp
+            bside = bx + bw / 2 * (bu / max(unit, 1e-6))
+            btop = by - bh * (bu / max(unit, 1e-6))
+            side_x = x1 if o["lane"] <= 0 else x0
+            bside_x = bside if o["lane"] <= 0 else bx - bw / 2 * (bu / max(unit, 1e-6))
+            d.polygon([(side_x, top), (bside_x, btop), (bside_x, by), (side_x, sy)],
+                      fill=(96, 104, 122))
+        d.rounded_rectangle([x0, top, x1, sy], radius=max(2, int(0.12 * unit)), fill=(148, 52, 54))
+        # windshield
+        d.rounded_rectangle([x0 + bw * 0.12, top + bh * 0.08, x1 - bw * 0.12, top + bh * 0.38],
+                            radius=3, fill=(38, 52, 74))
+        d.rectangle([x0 + bw * 0.47, top + bh * 0.08, x1 - bw * 0.47, top + bh * 0.38], fill=(148, 52, 54))
+        # stripe + bumper + headlights
+        d.rectangle([x0, top + bh * 0.52, x1, top + bh * 0.63], fill=(245, 158, 11))
+        d.rectangle([x0, sy - bh * 0.14, x1, sy], fill=(28, 28, 36))
+        hr = max(2, int(0.10 * unit))
+        for hx in (x0 + bw * 0.2, x1 - bw * 0.2):
+            hy = top + bh * 0.74
+            d.ellipse([hx - hr * 2, hy - hr * 2, hx + hr * 2, hy + hr * 2], fill=(255, 214, 120))
+            d.ellipse([hx - hr, hy - hr, hx + hr, hy + hr], fill=(255, 244, 200))
+
+    def _draw_player(self, d):
+        ground_y = self.RH - 14
+        px = self.CX + self.lane * self.LANE_PX0 * 0.82
+        jump_px = self.jump_y * 46.0
+        feet_y = ground_y - jump_px
+        sliding = self.slide_t > 0 and self.jump_y <= 0
+        # shadow (shrinks/fades with jump height)
+        sh_w = 26 * (1.0 - min(0.5, self.jump_y * 0.25))
+        d.ellipse([px - sh_w, ground_y - 5, px + sh_w, ground_y + 5], fill=(30, 24, 18))
+
+        if self.over:
+            # fallen: body horizontal at ground + stars
+            gy = ground_y - 8
+            d.rounded_rectangle([px - 34, gy - 12, px + 14, gy + 4], radius=6, fill=(20, 184, 166))
+            d.ellipse([px - 48, gy - 16, px - 24, gy + 4], fill=(242, 199, 155))
+            d.rectangle([px - 48, gy - 18, px - 24, gy - 10], fill=(239, 68, 68))  # cap
+            d.line([(px + 12, gy - 2), (px + 36, gy - 10)], fill=(38, 50, 77), width=6)
+            d.line([(px + 12, gy + 2), (px + 34, gy + 8)], fill=(38, 50, 77), width=6)
+            for i, a in enumerate((0.5, 2.4, 4.2)):
+                stx = px - 36 + int(math.cos(a + self.crash_t * 3) * 16)
+                sty = gy - 22 + int(math.sin(a + self.crash_t * 3) * 5)
+                d.ellipse([stx - 3, sty - 3, stx + 3, sty + 3], fill=(250, 204, 21))
+            return
+
+        run = math.sin(self.run_phase * 2.1) if self.jump_y <= 0 and not sliding else 0.0
+        if sliding:
+            hip_y = feet_y - 26
+            # legs extended forward (away from camera, foreshortened up-frame)
+            d.line([(px - 8, hip_y), (px - 12, hip_y - 22)], fill=(38, 50, 77), width=7)
+            d.line([(px + 8, hip_y), (px + 12, hip_y - 22)], fill=(38, 50, 77), width=7)
+            d.ellipse([px - 17, hip_y - 28, px - 7, hip_y - 20], fill=(239, 68, 68))
+            d.ellipse([px + 7, hip_y - 28, px + 17, hip_y - 20], fill=(239, 68, 68))
+            # torso low + lean, backpack, head
+            d.rounded_rectangle([px - 15, hip_y - 26, px + 15, hip_y + 4], radius=8, fill=(20, 184, 166))
+            d.rounded_rectangle([px - 10, hip_y - 24, px + 10, hip_y - 6], radius=4, fill=(234, 88, 12))
+            d.ellipse([px - 11, hip_y - 44, px + 11, hip_y - 22], fill=(242, 199, 155))
+            d.pieslice([px - 12, hip_y - 48, px + 12, hip_y - 28], 180, 360, fill=(239, 68, 68))
+            return
+
+        hip_y = feet_y - 52
+        # legs with run swing (tucked when airborne)
+        if self.jump_y > 0:
+            d.line([(px - 7, hip_y), (px - 13, feet_y - 14)], fill=(38, 50, 77), width=7)
+            d.line([(px + 7, hip_y), (px + 15, feet_y - 20)], fill=(38, 50, 77), width=7)
+            d.ellipse([px - 19, feet_y - 20, px - 9, feet_y - 12], fill=(239, 68, 68))
+            d.ellipse([px + 9, feet_y - 26, px + 19, feet_y - 18], fill=(239, 68, 68))
+        else:
+            f1 = int(run * 13)
+            f2 = int(-run * 13)
+            d.line([(px - 7, hip_y), (px - 8 + f1, feet_y - abs(f1) * 0.4)], fill=(38, 50, 77), width=7)
+            d.line([(px + 7, hip_y), (px + 8 + f2, feet_y - abs(f2) * 0.4)], fill=(38, 50, 77), width=7)
+            d.ellipse([px - 14 + f1, feet_y - 8 - abs(f1) * 0.4, px - 4 + f1, feet_y - abs(f1) * 0.4], fill=(239, 68, 68))
+            d.ellipse([px + 4 + f2, feet_y - 8 - abs(f2) * 0.4, px + 14 + f2, feet_y - abs(f2) * 0.4], fill=(239, 68, 68))
+        # torso (back view), backpack, arms swinging opposite the legs
+        lean = int((self.target_lane - self.lane) * -14)
+        d.rounded_rectangle([px - 16 + lean // 3, hip_y - 36, px + 16 + lean // 3, hip_y + 4],
+                            radius=9, fill=(20, 184, 166))
+        d.rounded_rectangle([px - 11 + lean // 3, hip_y - 32, px + 11 + lean // 3, hip_y - 8],
+                            radius=5, fill=(234, 88, 12))
+        arm1 = int(-run * 10)
+        arm2 = int(run * 10)
+        d.line([(px - 15, hip_y - 30), (px - 20 + arm1, hip_y - 6)], fill=(20, 184, 166), width=6)
+        d.line([(px + 15, hip_y - 30), (px + 20 + arm2, hip_y - 6)], fill=(20, 184, 166), width=6)
+        # head + cap (from behind)
+        hy0 = hip_y - 58
+        d.ellipse([px - 12 + lean // 2, hy0, px + 12 + lean // 2, hy0 + 24], fill=(242, 199, 155))
+        d.pieslice([px - 13 + lean // 2, hy0 - 4, px + 13 + lean // 2, hy0 + 18], 180, 360, fill=(239, 68, 68))
+
+
+class RunnerTrack(PacedTrack):
+    kind = "video"
+
+    def __init__(self, game, fps=30, size=(480, 270)):
+        super().__init__(fps=fps, size=size)
+        self.game = game
+
+    async def recv(self):
+        pts = await self._next_pts()
+        self.game.step()
+        return self._pack(self.game.render(self._size), pts)
+
+
 class X11Capture:
     """Continuously capture the headless X display into a latest-frame slot."""
 
