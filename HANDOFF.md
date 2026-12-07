@@ -31,6 +31,69 @@ All times UTC, 2026-12-06.
   continue it with `opencode run --session ses_db266f87affeHSgzblPMjtv1Oo "continue"`
   or by opening it in the UI/app.
 
+## From the very beginning — Phase 0: the first agent (22:01–23:02)
+
+The session above (`ses_db266f…`) was the **second** agent. The work started
+earlier, with a first agent whose session
+(`ses_db29fd576ffe6aVDqPpAN6KYwe`, title "What server is this", model
+`big-pickle`, created 2026-12-06 22:01:18 UTC) was deleted from the server
+earlier at the user's request, so its transcript is **not** in this repo.
+Phase 0 is reconstructed from: (a) the second agent's investigation at
+23:04–23:05, when it read the first agent's session and logs and quoted its
+exact stopping point (verbatim below); (b) surviving file timestamps in
+`ping/`; (c) preserved logs under `files/tmp/` (`oa.log`, `ac*.log`,
+`opentunnel-*.log`, `stream-server.log`).
+
+Timeline of the first agent:
+
+- **~22:01 — "What server is this?"** The user opened a session asking what
+  this server is. The agent probed the sandbox: **2 vCPUs**, software GL
+  (llvmpipe), Python + aiortc available, Xvfb for headless displays,
+  OpenTunnel for public URLs.
+- **22:05 — Server Ping dashboard** (the original purpose): `server.py`
+  (127.0.0.1:8765; `GET /` dashboard, `GET /ping` → 204, `GET /info` JSON,
+  `GET /health`) + `index.html` (live RTT readout, min/avg/max/jitter/loss,
+  chart — measured client-side with `fetch()` + `performance.now()`, first
+  probes discarded) + `README.md` (OpenTunnel exposure instructions; notes
+  the measured RTT includes the tunnel hop, not raw ICMP). This dashboard
+  process is separate from the game server and was still listening on 8765
+  at handoff time.
+- **22:05–22:33 — Pivot from measuring ping to measuring game input lag:**
+  `stream.html` (22:33) and the first `stream_server.py`: an aiortc WebRTC
+  server that renders/captures a game on the server (ffmpeg x11grab from an
+  Xvfb display), streams video to the browser, and takes keyboard/mouse/
+  touch input back over the data channel, with quality presets
+  (Smooth/Balanced/Sharp) and live RTT/fps stats.
+- **Done & working by 23:02:** `/doom` — real Chocolate Doom (320×200
+  internal, upscaled 640×480) streamed over WebRTC with keys over the data
+  channel, plus `game.html` (Pong lag lab: local instant teal marker vs
+  server paddle makes delay visible) and `aim.html` (aim trainer),
+  `doom_env.sh` (Xvfb env boot/capture pipeline later reused for GZDoom).
+  Verbatim stopping point found by the second agent at 23:05:40:
+  *"Done & working: `/doom` — real Chocolate Doom streamed over WebRTC, keys
+  back over data channel… Your last ask: another game, better graphics +
+  better resolution, latency still low (your ping's stable). Stuck on:
+  benchmarking OpenArena & AssaultCube at 720p on llvmpipe (software GL) —
+  both looked suspiciously slow (~2-3 fps, AC seemed frozen), and it was
+  about to measure raw llvmpipe throughput at different resolutions when it
+  died. ⚠️ One likely culprit: those benches ran while Doom + its ffmpeg
+  capture were still hogging ~1 core on this 2-vCPU box."*
+- **22:58–22:59:** `bench_oa.sh` / `bench_ac.sh` written; OpenArena and
+  AssaultCube benchmarked at 720p on llvmpipe (the `oa_*` / `ac_*` logs and
+  screenshots in `files/tmp/` are from this period and the resumed re-tests).
+- **23:02:17 — the first agent died:** server log shows its session failing
+  with `Free usage limit reached` (`AI.Error.QuotaExceeded`) — the same
+  big-pickle quota wall documented in `docs/free-limit-fix.md`. A second
+  small "Greeting" session on big-pickle failed the same minute.
+- **State inherited at 23:03:** `ping/` contained `aim.html`, `bench_ac.sh`,
+  `bench_oa.sh`, `doom_env.sh`, `doom.html`, `game.html`, `index.html`,
+  `README.md`, `server.py`, `stream_server.py`, `stream.html`
+  (+ `__pycache__`), with the Doom stack still running and consuming ~1 core.
+  The second agent (Phases 2–6 below) resumed the throughput test with the
+  Doom stack paused for clean numbers, found OpenArena unviable (~4 fps),
+  spent Phase 2 debugging AssaultCube's menu flow before abandoning it,
+  and pivoted to GZDoom.
+
 ## What the user asked (verbatim, in order)
 
 1. 23:03:26 — "Yo"
@@ -41,6 +104,7 @@ All times UTC, 2026-12-06.
    controls fullscreen so i can fullyntest this"
 5. 23:47:00 — "Yo i hate resolution if is sharp to input lag more plus that
    game is bad maje more polished lets say subway surfers gane stil fullscreen"
+6. 23:56:56 — "Why is it flat not 3d and why not 720p"
 
 ## What was done, phase by phase
 
@@ -115,21 +179,53 @@ All times UTC, 2026-12-06.
 - Final verification at 23:54:21: `/run /fps /gzdoom /doom /aim /game` all
   200 via tunnel. Agent reported done at 23:54:34 with the runner live.
 
+### Phase 6 (23:56–now, IN PROGRESS) — "Why is it flat not 3d and why not 720p?"
+- The agent explained the runner is *pseudo-3D*: objects live in 3D space
+  (lane/distance/height) projected to screen, drawn as flat-shaded PIL
+  polygons, not textured 3D meshes — then started **depth upgrades**:
+  trench walls with marching joints, scaled sky/clouds/HUD for 720p,
+  extruded buildings, train roofs/sides, contact shadows (edits to
+  `stream_server.py`, plus `run.html`).
+- **720p honesty check:** 720p render alone measured **42 ms/frame** —
+  over the 33 ms frame budget before encoding starts. Cheap optimizations
+  applied (single skyline paste instead of two overlapping tiles — one
+  paste was entirely off-screen and removed; sleepers/rails/joints capped
+  to the visible range) brought it to **~39 ms/frame, still over budget**.
+- **Stopping point at last update (2026-12-07 ~00:01 UTC):** session
+  **running**, last completed step 00:00:05 reading `/tmp/run_720_scene.png`
+  and `/tmp/run_270pb.png` to judge the depth upgrades visually before
+  deciding whether 720p stays as a slower opt-in preset or gets optimized
+  further / dropped. `py_compile` passed at 23:59:14; the depth-upgrade
+  edits had **not** yet been restarted into the live server or E2E-tested
+  at that point — that restart + test is the immediate next step.
+
 ## Exact stopping point (read this first when continuing)
 
-- **State at handoff (2026-12-06 ~23:55 UTC): the session is IDLE and
-  finished its turn at 23:54:34.** Nothing is in-flight. The next user
-  message in that session is simply the next instruction (likely: playtest
-  `/run` on the phone and report/tune lag & difficulty).
-- Last assistant text: *"Done — ditched the clunky FPS as the main event and
-  built you a polished runner instead 🏃 … /run … Smooth 270p·30 (default)
-  … ~29fps on Smooth, ~28fps on Balanced … switching back to
-  Doom/GZDoom/FPS still works (all pages 200 via tunnel). The old FPS is
-  still at /fps …"*
+- **State at last update (2026-12-07 ~00:01 UTC): the session is RUNNING,
+  mid-task on user prompt #6** ("Why is it flat not 3d and why not 720p",
+  23:56:56 — see Phase 6 above). Last completed step 00:00:05: reading
+  `/tmp/run_720_scene.png` and `/tmp/run_270pb.png` to judge the depth
+  upgrades, **before** deciding whether 720p stays as a slower opt-in or
+  gets optimized further. `py_compile` passed 23:59:14; the depth edits
+  were **not yet restarted into the live server or E2E-tested**.
+  (The runner itself was reported done at 23:54:34 — *"Done — ditched the
+  clunky FPS … /run … Smooth 270p·30 (default) … ~29fps on Smooth,
+  ~28fps on Balanced … The old FPS is still at /fps"* — Phase 6 is the
+  user's follow-up question about looks/720p, not unfinished Phase 5 work.)
+- Immediate next steps for whoever continues: (1) look at
+  `files/tmp/run_720_scene.png` / `run_270pb.png` (or re-render), decide
+  720p's fate with the measured numbers (42 ms → ~39 ms/frame render-only,
+  still >33 ms budget before encoding); (2) restart `stream_server.py`;
+  (3) run `/tmp/test_run.py` E2E + page curl checks; (4) report to the user
+  with the honest 720p answer. The 5-minute backup loop keeps capturing
+  progress — check `opencode-session/` export timestamps for the freshest
+  stopping point if this file lags the session.
 - Runtime at snapshot (PIDs/port bindings are per-machine; recreate, don't
   expect them): `stream_server.py` running (restarted 23:53:55 with the
-  `best`-score fix) listening on **127.0.0.1:8770**, log `/tmp/stream-server.log`;
-  pages `/run /fps /gzdoom /doom /aim /game` all HTTP 200.
+  `best`-score fix; **not** yet restarted with Phase 6 edits) listening on
+  **127.0.0.1:8770**, log `/tmp/stream-server.log`; pages
+  `/run /fps /gzdoom /doom /aim /game` all HTTP 200 at 23:54:21 check.
+  The ping dashboard (`server.py`) separately listens on **127.0.0.1:8765**.
   The tunnel hostname from that sandbox
   (`stream.ubeqvarkqoak.opentunnel.xyz`) will differ on another PC — use
   `http://127.0.0.1:8770/<page>` locally or re-expose the port.
@@ -161,17 +257,34 @@ All times UTC, 2026-12-06.
   (import-ready; screenshots stripped inside the export, originals in `files/tmp/`).
 - `docs/free-limit-fix.md` — the earlier fix (model pinning + composer-lockout bypass).
 
+## Starter prompt for the new agent (paste this verbatim)
+
+```text
+Read HANDOFF.md and RESUME.md in this repo from the very beginning, in order.
+Restore the files and session per RESUME.md, restart ping/stream_server.py
+(port 8770) and verify the pages. Then tell me back, in your own words:
+(1) what the FIRST agent (Phase 0) built from scratch and where exactly it
+died, (2) what the second agent did in Phases 2-6, and (3) the exact current
+stopping point and what you will do next. Do not rebuild anything marked
+done. Continue from the stopping point.
+```
+
 ## Continue-exact checklist for the new agent
 
 1. Restore files + session per [RESUME.md](RESUME.md).
 2. Restart the stream server (command above); curl all six pages → expect 200.
 3. Reopen imported session `ses_db266f87affeHSgzblPMjtv1Oo` (or start fresh
-   with: *"Read HANDOFF.md in this repo and continue from its stopping point"*).
-   First reply should recap: runner done/live, FPS + GZDoom preserved,
-   Smooth 270p default — **do not rebuild Phases 2–5**.
-4. Next work is whatever the user asks after playtesting `/run` (expect:
-   lag/difficulty/polish tuning). Use `/tmp/test_run.py` and
-   `/tmp/grab.py run <out.png>` for E2E/visual checks; keep internal
-   resolution capped and presets Smooth/Balanced only for the runner.
+   with the starter prompt above). First reply should recap the whole story
+   **from Phase 0** (first agent: ping dashboard → WebRTC Doom streaming →
+   died at the free limit while benchmarking OpenArena/AssaultCube), then
+   Phases 2–6 — **do not rebuild anything marked done**.
+4. Immediate task is the Phase 6 stopping point: judge the depth upgrades
+   from `files/tmp/run_720_scene.png` / `run_270pb.png`, decide 720p
+   (opt-in vs optimize vs drop, with the 42→39 ms measurements), restart
+   the server, run `/tmp/test_run.py` + page curls, and report. After that,
+   whatever the user asks next (expect playtest feedback on `/run`:
+   lag/difficulty/polish). Use `/tmp/test_run.py` and
+   `/tmp/grab.py run <out.png>` for E2E/visual checks; keep the runner's
+   default at Smooth 270p (user: low lag beats sharpness).
 5. Restart the 5-minute backup loop (`scripts/backup.sh --loop`) so the new
    machine keeps backing up to this repo.
