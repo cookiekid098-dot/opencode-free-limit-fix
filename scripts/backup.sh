@@ -41,7 +41,13 @@ backup_once() {
   ts="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo "[$ts] backup start src=$SRC_DIR session=$SESSION_ID remote=$REMOTE_NAME"
 
-  mkdir -p ping opencode-session files
+  mkdir -p ping opencode-session files setup
+
+  # The OpenCode setup itself (global config: default model, agent pins,
+  # disabled models, catalog cost). No secrets in it (public endpoint key).
+  if [ -f "$HOME/.config/opencode/opencode.json" ]; then
+    cp -p "$HOME/.config/opencode/opencode.json" setup/opencode.json
+  fi
 
   if [ -d "$SRC_DIR" ]; then
     rsync -a --delete --exclude '__pycache__' --exclude '*.pyc' "$SRC_DIR/" ping/ \
@@ -132,7 +138,7 @@ PY
   fi
   rm -f "$tmp" "$candidates"
 
-  git add -A ping opencode-session files
+  git add -A ping opencode-session files setup
   if git diff --cached --quiet; then
     echo "[$ts] no changes"
   else

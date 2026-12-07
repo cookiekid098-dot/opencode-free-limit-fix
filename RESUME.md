@@ -8,6 +8,7 @@ usage runs out. It contains:
 | `ping/` | Mirror of the project files from `/content/ping` (the WebRTC FPS/Pong game; `__pycache__` excluded) |
 | `files/` | Every other file the session touched, mirrored preserving its absolute path (`files/tmp/…`, `files/content/…`): screenshots, test/check scripts, logs, configs. Excluded: `*.raw` motion captures (hundreds of MB each, regenerable by re-running the game), credential/system paths (OpenCode DB, config, tokens), and files over 25 MB. |
 | `opencode-session/ses_db266f87affeHSgzblPMjtv1Oo.json` | Export of the running OpenCode session `ses_db266f87affeHSgzblPMjtv1Oo` (the FPS-building session). Embedded base64 screenshots are stripped (the screenshot files themselves are in `files/tmp/`); all text, tool calls and message history are preserved. |
+| `setup/opencode.json` | The OpenCode setup itself (`~/.config/opencode/opencode.json`): default model, agent pins, disabled models, catalog cost bypass. No secrets (public endpoint). The service password/DB are deliberately not backed up. |
 | `docs/free-limit-fix.md` | How the free-limit / composer-lockout issue was fixed |
 | `scripts/backup.sh` | Backup script (see below) |
 | `scripts/restore-session.py` | Restore the exported session into a running OpenCode server |
@@ -48,7 +49,14 @@ can be lost — and only work after that last commit.
    cp -r files/tmp/. /tmp/ 2>/dev/null || true
    ```
 
-3. Import the session into the running OpenCode server:
+3. Restore the OpenCode setup itself, then import the session:
+
+   ```sh
+   mkdir -p ~/.config/opencode
+   cp setup/opencode.json ~/.config/opencode/opencode.json
+   ```
+
+4. Import the session into the running OpenCode server:
 
    ```sh
    python3 scripts/restore-session.py
@@ -63,7 +71,7 @@ can be lost — and only work after that last commit.
    python3 scripts/restore-session.py --new-id ses_db266f87affeHSgzblPMjtv1Oa
    ```
 
-4. Continue the session:
+5. Continue the session:
 
    ```sh
    opencode run --session ses_db266f87affeHSgzblPMjtv1Oo "continue"
@@ -71,4 +79,4 @@ can be lost — and only work after that last commit.
 
    …or just open that session in the UI/app and send the next message.
 
-5. Restart the 5-minute auto-backup loop (step above).
+6. Restart the 5-minute auto-backup loop (step above).
