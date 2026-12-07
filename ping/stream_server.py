@@ -97,6 +97,9 @@ GZDOOM_QUALITY = {
 RUNNER_QUALITY = {
     "smooth": {"size": (480, 270), "fps": 30, "bitrate": 350_000},
     "balanced": {"size": (640, 360), "fps": 30, "bitrate": 550_000},
+    # Opt-in: renders natively at 720p. Encode cost on 2 vCPUs is real
+    # (measured delivery/RTT logged in tests) — Smooth stays the default.
+    "sharp": {"size": (1280, 720), "fps": 30, "bitrate": 1_600_000},
 }
 
 
@@ -1073,6 +1076,44 @@ class FpsTrack(PacedTrack):
         return self._pack(self.game.render(self._size), pts)
 
 
+class _ScaledDraw:
+    """ImageDraw proxy that maps virtual 480x270 coordinates onto the real
+    frame. Lets _draw_player be authored once at 480x270 and rendered at
+    any wire resolution without an expensive resize/paste overlay."""
+
+    def __init__(self, base, sx, sy=None, ox=0.0, oy=0.0):
+        self._d = base
+        self._sx = sx
+        self._sy = sx if sy is None else sy
+        self._ox = ox
+        self._oy = oy
+
+    def _box(self, b):
+        return [b[0] * self._sx + self._ox, b[1] * self._sy + self._oy,
+                b[2] * self._sx + self._ox, b[3] * self._sy + self._oy]
+
+    def _pts(self, pts):
+        return [(p[0] * self._sx + self._ox, p[1] * self._sy + self._oy) for p in pts]
+
+    def ellipse(self, xy, **kw):
+        self._d.ellipse(self._box(xy), **kw)
+
+    def rectangle(self, xy, **kw):
+        self._d.rectangle(self._box(xy), **kw)
+
+    def rounded_rectangle(self, xy, radius=0, **kw):
+        self._d.rounded_rectangle(self._box(xy), radius=max(1, int(radius * self._sx)), **kw)
+
+    def line(self, xy, width=1, **kw):
+        self._d.line(self._pts(xy), width=max(1, int(width * self._sx)), **kw)
+
+    def polygon(self, xy, **kw):
+        self._d.polygon(self._pts(xy), **kw)
+
+    def pieslice(self, xy, start, end, **kw):
+        self._d.pieslice(self._box(xy), start, end, **kw)
+
+
 class RunnerGame:
     """Subway-Surfers-style endless runner, rendered server-side at 480x270.
 
@@ -1090,11 +1131,21 @@ class RunnerGame:
     CX = 240
     LANE_PX0 = 92  # px per lane-width at the player plane
 
-    def __init__(self):
+    def __init__(self, rw=480, rh=270):
+        # Internal render resolution follows the wire quality (480x270
+        # smooth, 640x360 balanced, 1280x720 sharp). All drawing is
+        # resolution-independent via CX/HORIZON/LANE_PX0 derived here.
+        self.RW = int(rw)
+        self.RH = int(rh)
+        self._s = self.RW / 480.0
+        self.CX = self.RW // 2
+        self.HORIZON = int(self.RH * 150 / 270)
+        self.LANE_PX0 = 92 * self._s
         self.last_t = time.monotonic()
-        self.font_hud = load_font(15, False)
-        self.font_score = load_font(26)
-        self.font_big = load_font(38)
+        f = self.RH / 270.0
+        self.font_hud = load_font(max(11, int(15 * f)), False)
+        self.font_score = load_font(max(16, int(26 * f)))
+        self.font_big = load_font(max(24, int(38 * f)))
         self.sky = self._make_sky()
         self.skyline = self._make_skyline()
         self.best = 0
@@ -1112,8 +1163,9 @@ class RunnerGame:
                 t = (y - y0) / max(1, y1 - y0)
                 d.line([(0, y), (self.RW, y)], fill=tuple(int(a + (b - a) * t) for a, b in zip(c0, c1)))
         # sun, low over the horizon
-        sx, sy = 368, 128
-        for r, c in [(34, (247, 178, 103)), (26, (255, 201, 107)), (19, (255, 220, 140))]:
+        sx, sy = int(368 * self._s), int(128 * self.RH / 270)
+        for r0, c in [(34, (247, 178, 103)), (26, (255, 201, 107)), (19, (255, 220, 140))]:
+            r = max(3, int(r0 * self._s))
             d.ellipse([sx - r, sy - r, sx + r, sy + r], fill=c)
         # ground base (track/sleepers are drawn over this per-frame)
         for y in range(self.HORIZON, self.RH):
@@ -1123,20 +1175,27 @@ class RunnerGame:
         return img
 
     def _make_skyline(self):
-        img = Image.new("RGBA", (960, 120), (0, 0, 0, 0))
+        s = self._s
+        total_w = int(960 * s)
+        strip_h = max(24, int(120 * s))
+        img = Image.new("RGBA", (total_w, strip_h), (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
         rng = random.Random(7)
         x = 0
-        while x < 960:
-            bw = rng.randint(28, 66)
-            bh = rng.randint(38, 108)
+        while x < total_w:
+            bw = max(4, int(rng.randint(28, 66) * s))
+            bh = max(4, int(rng.randint(38, 108) * s))
             col = rng.choice([(36, 31, 56), (44, 36, 64), (30, 27, 48)])
-            d.rectangle([x, 120 - bh, x + bw, 120], fill=col + (255,))
-            for wy in range(120 - bh + 6, 112, 10):
-                for wx in range(x + 5, x + bw - 5, 9):
+            d.rectangle([x, strip_h - bh, x + bw, strip_h], fill=col + (255,))
+            step_y = max(3, int(10 * s))
+            step_x = max(3, int(9 * s))
+            win_w = max(1, int(3 * s))
+            win_h = max(1, int(4 * s))
+            for wy in range(strip_h - bh + max(2, int(6 * s)), strip_h - max(2, int(8 * s)), step_y):
+                for wx in range(x + max(1, int(5 * s)), x + bw - max(1, int(5 * s)), step_x):
                     if rng.random() < 0.45:
-                        d.rectangle([wx, wy, wx + 3, wy + 4], fill=(255, 210, 122, 210))
-            x += bw + rng.randint(2, 10)
+                        d.rectangle([wx, wy, wx + win_w, wy + win_h], fill=(255, 210, 122, 210))
+            x += bw + rng.randint(1, max(2, int(10 * s)))
         return img
 
     # -- state -------------------------------------------------------------
@@ -1387,14 +1446,18 @@ class RunnerGame:
         img = self.sky.copy()
         d = ImageDraw.Draw(img)
         # clouds (slow parallax)
-        for i, (cy, cw) in enumerate([(26, 54), (48, 38), (16, 44)]):
-            cx = int((i * 190 + 40 - self.distance * 1.5 - self.elapsed * 2) % (self.RW + 140)) - 70
-            d.ellipse([cx, cy, cx + cw, cy + 12], fill=(255, 214, 196))
-            d.ellipse([cx + cw * 0.3, cy - 7, cx + cw * 0.75, cy + 8], fill=(255, 214, 196))
-        # skyline, two tiles scrolling
-        off = int(self.distance * 3) % self.RW
-        for k in (0, 1):
-            img.paste(self.skyline, (k * 480 - off, self.HORIZON - 104), self.skyline)
+        for i, (cy0, cw0) in enumerate([(26, 54), (48, 38), (16, 44)]):
+            cy = int(cy0 * self._s)
+            cw = int(cw0 * self._s)
+            cx = int((i * 190 * self._s + 40 * self._s - self.distance * 1.5 * self._s
+                      - self.elapsed * 2 * self._s) % (self.RW + 140 * self._s)) - int(70 * self._s)
+            ch = max(2, int(12 * self._s))
+            d.ellipse([cx, cy, cx + cw, cy + ch], fill=(255, 214, 196))
+            d.ellipse([cx + cw * 0.3, cy - ch * 0.6, cx + cw * 0.75, cy + ch * 0.7], fill=(255, 214, 196))
+        # skyline: strip is 2x screen width, one paste covers the screen
+        off = int(self.distance * 3 * self._s) % self.RW
+        sky_y = self.HORIZON - int(self.skyline.height * 0.87)
+        img.paste(self.skyline, (-off, sky_y), self.skyline)
         d = ImageDraw.Draw(img)
 
         # track trapezoid
@@ -1409,7 +1472,7 @@ class RunnerGame:
         first = 0.5 + (spacing - (self.distance % spacing))
         sd = first
         n = 0
-        while sd < 62:
+        while sd < 38:
             y0 = self._proj(0, sd)[1]
             y1 = self._proj(0, sd + 0.62)[1]
             xl0, _, _ = self._proj(-1.55, sd)
@@ -1423,12 +1486,41 @@ class RunnerGame:
         # rails (segmented so width tapers with perspective)
         for bx in (-1.5, -0.5, 0.5, 1.5):
             dd = 0.0
-            while dd < 62:
+            while dd < 42:
                 x0, y0, p0 = self._proj(bx, dd)
                 x1, y1, p1 = self._proj(bx, dd + 6)
                 wdt = max(1, int(3.2 * p0))
                 d.line([(x0, y0), (x1, y1)], fill=(168, 176, 188), width=wdt)
                 dd += 6
+
+        # concrete trench walls along both track edges; segment joints
+        # march with the sleepers so the corridor reads as true depth
+        def _ph(lane_x, dd, hh):
+            gx, gy, gp = self._proj(lane_x, dd)
+            return gx, gy - hh * self.LANE_PX0 * gp
+
+        for side in (-1, 1):
+            inner_lane = side * 1.55
+            outer_lane = side * 1.72
+            wh_world = 0.45
+            in0 = _ph(inner_lane, 0, wh_world)
+            out0 = _ph(outer_lane, 0, wh_world)
+            in0b = self._proj(inner_lane, 0)[:2]
+            out0b = self._proj(outer_lane, 0)[:2]
+            in1 = _ph(inner_lane, 65, wh_world)
+            out1 = _ph(outer_lane, 65, wh_world)
+            in1b = self._proj(inner_lane, 65)[:2]
+            out1b = self._proj(outer_lane, 65)[:2]
+            face = (122, 126, 142) if side < 0 else (104, 108, 124)
+            d.polygon([out0b, in0b, in1b, out1b], fill=(94, 88, 78))
+            d.polygon([in0b, in0, in1, in1b], fill=face)
+            d.polygon([in0, out0, out1, in1], fill=(168, 172, 188))
+            jd = 0.5 + (spacing - (self.distance % spacing))
+            while jd < 38:
+                jt0 = _ph(inner_lane, jd, wh_world)
+                jb0 = self._proj(inner_lane, jd)[:2]
+                d.line([jb0, jt0], fill=(84, 88, 104), width=max(1, int(2 * self._s)))
+                jd += spacing
 
         # scenery (far to near), then obstacles+coins far to near
         for s in sorted(self.scenery, key=lambda z: -(z["z"] - self.distance)):
@@ -1454,12 +1546,14 @@ class RunnerGame:
             else:
                 self._draw_overhead(d, it, rel)
 
-        # player drawn at 80% scale via an overlay so center-lane obstacles
-        # stay readable above/behind the character longer
-        _ov = Image.new("RGBA", (self.RW, self.RH), (0, 0, 0, 0))
-        self._draw_player(ImageDraw.Draw(_ov))
-        _ov = _ov.resize((384, 216), Image.BILINEAR)
-        img.paste(_ov, ((self.RW - 384) // 2, self.RH - 216), _ov)
+        # player authored at virtual 480x270, drawn scaled directly onto
+        # the frame at 80% (centre-lane obstacles stay readable), anchored
+        # at the virtual ground point (240, 256) -> frame ground line.
+        _a = 0.8 * self.RW / 480.0
+        _sd = _ScaledDraw(d, _a, 0.8 * self.RH / 270.0,
+                          ox=self.RW / 2 - 240 * _a,
+                          oy=self.RH * 256 / 270.0 - 256 * (0.8 * self.RH / 270.0))
+        self._draw_player(_sd)
         d = ImageDraw.Draw(img)
 
         # coin popups
@@ -1467,11 +1561,13 @@ class RunnerGame:
             d.text((p["x"], p["y"]), p["text"], font=self.font_hud, fill=(251, 191, 36), anchor="mm")
 
         # HUD
-        d.text((14, 10), f"SCORE {self.score}", font=self.font_score, fill=(255, 255, 255))
-        d.ellipse([self.RW - 92, 12, self.RW - 78, 26], fill=(251, 191, 36), outline=(180, 83, 9))
-        d.text((self.RW - 72, 10), f"{self.coins}", font=self.font_score, fill=(255, 255, 255))
-        d.text((14, self.RH - 28), f"{int(self.distance)}m", font=self.font_hud, fill=(255, 255, 255))
-        d.text((self.RW - 14, self.RH - 28), f"x{(self.speed / 8.0):.1f}", font=self.font_hud,
+        s = self._s
+        d.text((int(14 * s), int(10 * s)), f"SCORE {self.score}", font=self.font_score, fill=(255, 255, 255))
+        _cx0 = self.RW - int(92 * s)
+        d.ellipse([_cx0, int(12 * s), _cx0 + int(14 * s), int(26 * s)], fill=(251, 191, 36), outline=(180, 83, 9))
+        d.text((self.RW - int(72 * s), int(10 * s)), f"{self.coins}", font=self.font_score, fill=(255, 255, 255))
+        d.text((int(14 * s), self.RH - int(28 * s)), f"{int(self.distance)}m", font=self.font_hud, fill=(255, 255, 255))
+        d.text((self.RW - int(14 * s), self.RH - int(28 * s)), f"x{(self.speed / 8.0):.1f}", font=self.font_hud,
                fill=(255, 255, 255), anchor="ra")
         if self.over and self.crash_t > 0.55:
             overlay = Image.new("RGBA", (self.RW, self.RH), (8, 6, 14, 150))
@@ -1479,13 +1575,14 @@ class RunnerGame:
             img_rgba.alpha_composite(overlay)
             img = img_rgba.convert("RGB")
             d = ImageDraw.Draw(img)
-            d.rounded_rectangle([70, 62, self.RW - 70, 196], radius=14, fill=(20, 16, 34))
-            d.text((self.CX, 96), "GAME OVER", font=self.font_big, fill=(248, 113, 113), anchor="mm")
-            d.text((self.CX, 128), f"Score {self.score}   Coins {self.coins}", font=self.font_score,
+            d.rounded_rectangle([int(70 * s), int(62 * s), self.RW - int(70 * s), int(196 * s)],
+                                radius=max(3, int(14 * s)), fill=(20, 16, 34))
+            d.text((self.CX, int(96 * s)), "GAME OVER", font=self.font_big, fill=(248, 113, 113), anchor="mm")
+            d.text((self.CX, int(128 * s)), f"Score {self.score}   Coins {self.coins}", font=self.font_score,
                    fill=(255, 255, 255), anchor="mm")
-            d.text((self.CX, 154), f"Best {self.best}   {int(self.distance)}m", font=self.font_hud,
+            d.text((self.CX, int(154 * s)), f"Best {self.best}   {int(self.distance)}m", font=self.font_hud,
                    fill=(203, 213, 225), anchor="mm")
-            d.text((self.CX, 178), "Tap / Space to run again", font=self.font_hud,
+            d.text((self.CX, int(178 * s)), "Tap / Space to run again", font=self.font_hud,
                    fill=(94, 234, 212), anchor="mm")
         if size != (self.RW, self.RH):
             img = img.resize(size, Image.BILINEAR)
@@ -1508,7 +1605,20 @@ class RunnerGame:
         bw = 1.7 * unit
         bh = s["h"] * unit
         x0, x1 = sx - bw / 2, sx + bw / 2
-        d.rectangle([x0, sy - bh, x1, sy], fill=s["col"])
+        top_b = sy - bh
+        # extruded box: roof + track-facing side toward the vanishing point
+        dxv = (self.CX - sx) * 0.22
+        dyv = -bh * 0.14
+        d.polygon([(x0, top_b), (x1, top_b), (x1 + dxv, top_b + dyv), (x0 + dxv, top_b + dyv)],
+                  fill=tuple(min(255, int(c * 1.3)) for c in s["col"]))
+        side_col = tuple(int(c * 0.62) for c in s["col"])
+        if s["side"] < 0:
+            d.polygon([(x1, top_b), (x1 + dxv, top_b + dyv), (x1 + dxv, sy + dyv), (x1, sy)], fill=side_col)
+        else:
+            d.polygon([(x0, top_b), (x0 + dxv, top_b + dyv), (x0 + dxv, sy + dyv), (x0, sy)], fill=side_col)
+        d.rectangle([x0, top_b, x1, sy], fill=s["col"])
+        if unit < 14:
+            return
         rng = random.Random(s["seed"])
         cols = 3
         rows = max(2, int(s["h"]))
@@ -1536,6 +1646,8 @@ class RunnerGame:
         bw = 0.94 * unit
         top = sy - 0.95 * unit
         bot = sy - 0.42 * unit
+        _sh = max(2, int(0.10 * unit))
+        d.ellipse([sx - bw * 0.55, sy - _sh, sx + bw * 0.55, sy + _sh], fill=(42, 34, 28))
         for lx in (sx - bw / 2 + 3, sx + bw / 2 - 3):
             d.rectangle([lx - 2, bot, lx + 2, sy], fill=(70, 70, 78))
         d.rounded_rectangle([sx - bw / 2, top, sx + bw / 2, bot], radius=3, fill=(234, 88, 12))
@@ -1550,6 +1662,8 @@ class RunnerGame:
         bw = 1.04 * unit
         top = sy - 2.05 * unit
         bot = sy - 1.12 * unit
+        _sh = max(2, int(0.10 * unit))
+        d.ellipse([sx - bw * 0.55, sy - _sh, sx + bw * 0.55, sy + _sh], fill=(42, 34, 28))
         for px in (sx - bw / 2, sx + bw / 2):
             d.rectangle([px - 2, top, px + 2, sy], fill=(52, 52, 62))
         d.rounded_rectangle([sx - bw / 2, top, sx + bw / 2, bot], radius=3, fill=(30, 30, 40))
@@ -1570,16 +1684,29 @@ class RunnerGame:
         bh = 2.25 * unit
         x0, x1 = sx - bw / 2, sx + bw / 2
         top = sy - bh
-        # side extending away (draw before front face)
+        # ground shadow
+        _sh = max(2, int(0.14 * unit))
+        d.ellipse([x0 - bw * 0.05, sy - _sh, x1 + bw * 0.22, sy + _sh], fill=(42, 34, 28))
+        # roof + side extending away (draw before front face)
         if o["len"] > 1:
             bx, by, bp = self._proj(o["lane"], rel + o["len"])
             bu = self.LANE_PX0 * bp
-            bside = bx + bw / 2 * (bu / max(unit, 1e-6))
-            btop = by - bh * (bu / max(unit, 1e-6))
-            side_x = x1 if o["lane"] <= 0 else x0
-            bside_x = bside if o["lane"] <= 0 else bx - bw / 2 * (bu / max(unit, 1e-6))
-            d.polygon([(side_x, top), (bside_x, btop), (bside_x, by), (side_x, sy)],
-                      fill=(96, 104, 122))
+            bbw = 0.92 * bu
+            bx0, bx1 = bx - bbw / 2, bx + bbw / 2
+            btop = by - 2.25 * bu
+            d.polygon([(x0, top), (x1, top), (bx1, btop), (bx0, btop)], fill=(186, 70, 64))
+            if o["lane"] <= 0:
+                d.polygon([(x1, top), (bx1, btop), (bx1, by), (x1, sy)], fill=(96, 104, 122))
+                for tt in (0.3, 0.55, 0.8):
+                    d.line([(x1 + (bx1 - x1) * tt, top + (btop - top) * tt),
+                            (x1 + (bx1 - x1) * tt, sy + (by - sy) * tt)],
+                           fill=(70, 76, 92), width=max(1, int(2 * self._s)))
+            else:
+                d.polygon([(x0, top), (bx0, btop), (bx0, by), (x0, sy)], fill=(96, 104, 122))
+                for tt in (0.3, 0.55, 0.8):
+                    d.line([(x0 + (bx0 - x0) * tt, top + (btop - top) * tt),
+                            (x0 + (bx0 - x0) * tt, sy + (by - sy) * tt)],
+                           fill=(70, 76, 92), width=max(1, int(2 * self._s)))
         d.rounded_rectangle([x0, top, x1, sy], radius=max(2, int(0.12 * unit)), fill=(148, 52, 54))
         # windshield
         d.rounded_rectangle([x0 + bw * 0.12, top + bh * 0.08, x1 - bw * 0.12, top + bh * 0.38],
@@ -1595,8 +1722,8 @@ class RunnerGame:
             d.ellipse([hx - hr, hy - hr, hx + hr, hy + hr], fill=(255, 244, 200))
 
     def _draw_player(self, d):
-        ground_y = self.RH - 14
-        px = self.CX + self.lane * self.LANE_PX0 * 0.82
+        ground_y = 270 - 14  # virtual 480x270 canvas (see render overlay)
+        px = 240 + self.lane * 92 * 0.82
         jump_px = self.jump_y * 46.0
         feet_y = ground_y - jump_px
         sliding = self.slide_t > 0 and self.jump_y <= 0
@@ -2104,7 +2231,7 @@ async def offer(request):
         q = QUALITY[qname]
         if mode == "run":
             q = RUNNER_QUALITY.get(qname, RUNNER_QUALITY["smooth"])
-            game = RunnerGame()
+            game = RunnerGame(rw=q["size"][0], rh=q["size"][1])
         elif mode == "fps":
             game = FpsGame()
         elif mode == "game":
