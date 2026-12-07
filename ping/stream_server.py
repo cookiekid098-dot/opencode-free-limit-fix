@@ -1825,6 +1825,367 @@ class RunnerTrack(PacedTrack):
         return self._pack(self.game.render(self._size), pts)
 
 
+def _m_rot(axis, rad):
+    c, s = math.cos(rad), math.sin(rad)
+    if axis == 0:
+        return (1, 0, 0, 0, c, -s, 0, s, c)
+    if axis == 1:
+        return (c, 0, s, 0, 1, 0, -s, 0, c)
+    return (c, -s, 0, s, c, 0, 0, 0, 1)
+
+
+def _m_mul(a, b):
+    return tuple(
+        a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c]
+        for r in range(3) for c in range(3)
+    )
+
+
+def _m_vec(m, v):
+    return (
+        m[0] * v[0] + m[1] * v[1] + m[2] * v[2],
+        m[3] * v[0] + m[4] * v[1] + m[5] * v[2],
+        m[6] * v[0] + m[7] * v[1] + m[8] * v[2],
+    )
+
+
+def _m_round(m):
+    return tuple(int(round(x)) for x in m)
+
+
+class CubeGame:
+    """A real 3D Rubik's Cube rendered with plain math on the CPU.
+
+    26 cubies, each a position + integer rotation matrix + local stickers.
+    Face turns animate a fractional rotation in step(); the view orbits
+    from drag deltas. Rendering is perspective projection with the
+    painter's algorithm and per-face directional shading — ~100 polygons
+    a frame, so it holds 30fps at 270p and renders cheaply even at 720p
+    (the wire encode is then the only 720p cost, as measured on /run).
+    """
+
+    COLORS = {
+        (0, 1, 0): (245, 245, 245),    # up: white
+        (0, -1, 0): (250, 204, 21),    # down: yellow
+        (0, 0, 1): (22, 163, 74),      # front: green
+        (0, 0, -1): (37, 99, 235),     # back: blue
+        (1, 0, 0): (220, 38, 38),      # right: red
+        (-1, 0, 0): (234, 88, 12),     # left: orange
+    }
+    # face -> (axis, layer, right-hand angle for a clockwise turn as seen
+    # looking at that face)
+    FACE_MOVES = {
+        "U": (1, 1, -90), "D": (1, -1, 90),
+        "R": (0, 1, -90), "L": (0, -1, 90),
+        "F": (2, 1, -90), "B": (2, -1, 90),
+    }
+    DIRS = [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]
+    LIGHT = (-0.35, 0.75, 0.55)
+
+    def __init__(self, rw=480, rh=270):
+        self.RW = int(rw)
+        self.RH = int(rh)
+        self._s = self.RW / 480.0
+        self.CX = self.RW // 2
+        self.CY = int(self.RH * 0.46)
+        self.last_t = time.monotonic()
+        f = self.RH / 270.0
+        self.font_hud = load_font(max(11, int(15 * f)), False)
+        self.font_score = load_font(max(16, int(26 * f)))
+        self.bg = self._make_bg()
+        self.yaw = 0.65
+        self.pitch = 0.42
+        self.look_dx = 0.0
+        self.look_dy = 0.0
+        self.last_look_t = 0.0
+        self.moves = 0
+        self.scrambles = 0
+        self.anim = None
+        self.queue = []
+        self._fresh_cube()
+        self.solved = True
+
+    # -- state -------------------------------------------------------------
+    def _fresh_cube(self):
+        ident = (1, 0, 0, 0, 1, 0, 0, 0, 1)
+        self.cubies = []
+        for x in (-1, 0, 1):
+            for y in (-1, 0, 1):
+                for z in (-1, 0, 1):
+                    if x == 0 and y == 0 and z == 0:
+                        continue
+                    stickers = {}
+                    for d in self.DIRS:
+                        axis = 0 if d[0] else 1 if d[1] else 2
+                        if (x, y, z)[axis] == d[axis]:
+                            stickers[d] = d
+                    self.cubies.append({"pos": (x, y, z), "rot": ident, "stickers": stickers})
+
+    def _make_bg(self):
+        img = Image.new("RGB", (self.RW, self.RH), (16, 19, 29))
+        d = ImageDraw.Draw(img)
+        stops = [(0, (30, 36, 54)), (int(self.RH * 0.55), (17, 20, 30)), (self.RH, (8, 10, 16))]
+        for i in range(len(stops) - 1):
+            y0, c0 = stops[i]
+            y1, c1 = stops[i + 1]
+            for y in range(y0, y1):
+                t = (y - y0) / max(1, y1 - y0)
+                d.line([(0, y), (self.RW, y)],
+                       fill=tuple(int(a + (b - a) * t) for a, b in zip(c0, c1)))
+        # soft studio glow behind the cube
+        for scale, col in [(1.0, (26, 32, 48)), (0.78, (34, 42, 62)), (0.55, (44, 54, 78))]:
+            rx = int(self.RW * 0.34 * scale)
+            ry = int(self.RH * 0.34 * scale)
+            d.ellipse([self.CX - rx, self.CY - ry, self.CX + rx, self.CY + ry], fill=col)
+        return img
+
+    def _compute_solved(self):
+        groups = {}
+        for c in self.cubies:
+            for local_dir, col in c["stickers"].items():
+                wd = _m_vec(c["rot"], local_dir)
+                groups.setdefault(wd, set()).add(col)
+        return all(len(v) == 1 for v in groups.values()) and len(groups) == 6
+
+    def state(self):
+        return {
+            "moves": int(self.moves),
+            "solved": bool(self.solved),
+            "scrambles": int(self.scrambles),
+            "size": f"{self.RW}x{self.RH}",
+        }
+
+    # -- moves -------------------------------------------------------------
+    def _commit(self, axis, layer, angle_deg, counted=True):
+        """Apply an integer quarter-turn immediately."""
+        rad = math.radians(angle_deg)
+        rm = _m_round(_m_rot(axis, rad))
+        for c in self.cubies:
+            if c["pos"][axis] != layer:
+                continue
+            p = _m_vec(rm, c["pos"])
+            c["pos"] = tuple(int(round(v)) for v in p)
+            c["rot"] = _m_mul(rm, c["rot"])
+        if counted:
+            self.moves += 1
+        self.solved = self._compute_solved()
+
+    def _start_anim(self, axis, layer, angle_deg):
+        self.anim = {"axis": axis, "layer": layer, "angle": angle_deg, "t": 0.0, "dur": 0.22}
+
+    def queue_move(self, face, prime=False):
+        if face not in self.FACE_MOVES:
+            return
+        axis, layer, ang = self.FACE_MOVES[face]
+        if prime:
+            ang = -ang
+        if self.anim is None:
+            self._start_anim(axis, layer, ang)
+        elif len(self.queue) < 8:
+            self.queue.append((axis, layer, ang))
+
+    def scramble(self):
+        self.anim = None
+        self.queue.clear()
+        faces = list(self.FACE_MOVES.items())
+        prev_axis = -1
+        for _ in range(20):
+            choices = [(f, v) for f, v in faces if v[0] != prev_axis]
+            face, (axis, layer, ang) = random.choice(choices)
+            prev_axis = axis
+            self._commit(axis, layer, ang if random.random() < 0.5 else -ang, counted=False)
+        self.moves = 0
+        self.scrambles += 1
+        self.solved = self._compute_solved()
+
+    def reset(self):
+        self.anim = None
+        self.queue.clear()
+        self._fresh_cube()
+        self.moves = 0
+        self.solved = True
+
+    def handle(self, msg):
+        a = msg.get("action")
+        if a:
+            self._action(a)
+            return
+        key = msg.get("key")
+        if key and msg.get("down"):
+            km = {"KeyU": "U", "KeyD": "D", "KeyL": "L", "KeyR": "R", "KeyF": "F", "KeyB": "B"}
+            if key in km:
+                self.queue_move(km[key], prime=bool(msg.get("shift")))
+            elif key == "Space":
+                self.scramble()
+            elif key == "Backspace":
+                self.reset()
+        if msg.get("type") == "look":
+            self.look_dx += float(msg.get("dx", 0) or 0)
+            self.look_dy += float(msg.get("dy", 0) or 0)
+            self.last_look_t = time.monotonic()
+
+    def _action(self, a):
+        if a == "scramble":
+            self.scramble()
+        elif a == "reset":
+            self.reset()
+        elif a.startswith("move:"):
+            body = a[5:]
+            prime = body.endswith("'")
+            face = body[0]
+            self.queue_move(face, prime=prime)
+
+    # -- simulation --------------------------------------------------------
+    def step(self):
+        now = time.monotonic()
+        dt = min(0.05, max(0.0, now - self.last_t))
+        self.last_t = now
+        if dt <= 0:
+            return
+        # orbit (drag deltas; slow auto-rotate after 3.5s idle)
+        self.yaw += self.look_dx * 0.005
+        self.pitch = max(-1.2, min(1.2, self.pitch - self.look_dy * 0.005))
+        self.look_dx = 0.0
+        self.look_dy = 0.0
+        if now - self.last_look_t > 3.5:
+            self.yaw += dt * 0.35
+        # face-turn animation
+        if self.anim is not None:
+            self.anim["t"] += dt / self.anim["dur"]
+            if self.anim["t"] >= 1.0:
+                a = self.anim
+                self.anim = None
+                self._commit(a["axis"], a["layer"], a["angle"], counted=True)
+                if self.queue:
+                    axis, layer, ang = self.queue.pop(0)
+                    self._start_anim(axis, layer, ang)
+
+    # -- render ------------------------------------------------------------
+    def _view_mat(self):
+        return _m_mul(_m_rot(0, self.pitch), _m_rot(1, self.yaw))
+
+    def _anim_state(self):
+        """(axis, layer, float rotation matrix) if animating, else None."""
+        if self.anim is None:
+            return None
+        t = min(1.0, self.anim["t"])
+        ease = t * t * (3 - 2 * t)  # smoothstep
+        return self.anim["axis"], self.anim["layer"], _m_rot(
+            self.anim["axis"], math.radians(self.anim["angle"] * ease))
+
+    def render(self, size=(480, 270)):
+        img = self.bg.copy()
+        d = ImageDraw.Draw(img)
+        # ground shadow
+        sh_w = int(self.RW * 0.20)
+        gy = int(self.RH * 0.88)
+        d.ellipse([self.CX - sh_w, gy - int(self.RH * 0.03), self.CX + sh_w, gy + int(self.RH * 0.03)],
+                  fill=(5, 7, 11))
+
+        view = self._view_mat()
+        anim = self._anim_state()
+        dist_cam = 7.5
+        focal = min(self.RW, self.RH) * 2.3
+        fit = [1.0, 0.0, 0.0]  # uniform fit-to-frame (filled in below)
+
+        def project(p):
+            v = _m_vec(view, p)
+            s = focal / max(1.0, dist_cam - v[2])
+            return ((self.CX + v[0] * s) * fit[0] + fit[1],
+                    (self.CY - v[1] * s) * fit[0] + fit[2]), v[2]
+
+        light = self.LIGHT
+        items = []
+        for c in self.cubies:
+            pos = [float(v) for v in c["pos"]]
+            rotm = c["rot"]
+            if anim is not None and c["pos"][anim[0]] == anim[1]:
+                pos = list(_m_vec(anim[2], pos))
+                rotm = _m_mul(anim[2], rotm)
+            vpos = _m_vec(view, pos)
+            items.append((vpos[2], c, pos, rotm))
+        items.sort(key=lambda z: z[0])  # painter: far first (+z is near)
+
+        # fit the projected bounding box into the frame (no clipping at
+        # any orbit angle; uniform scale preserves the perspective)
+        _xs, _ys = [], []
+        for _, _c, _pos, _rotm in items:
+            for _a in (-0.48, 0.48):
+                for _b in (-0.48, 0.48):
+                    for _d in (-0.48, 0.48):
+                        _wp = _m_vec(_rotm, (_a, _b, _d))
+                        (_px, _py), _ = project((_pos[0] + _wp[0], _pos[1] + _wp[1], _pos[2] + _wp[2]))
+                        _xs.append(_px)
+                        _ys.append(_py)
+        _bw = max(_xs) - min(_xs)
+        _bh = max(_ys) - min(_ys)
+        fit[0] = min(self.RW * 0.74 / max(_bw, 1.0), self.RH * 0.86 / max(_bh, 1.0))
+        fit[1] = self.CX - (min(_xs) + max(_xs)) / 2 * fit[0]
+        fit[2] = self.CY - (min(_ys) + max(_ys)) / 2 * fit[0]
+
+        for _, c, pos, rotm in items:
+            for local_dir in self.DIRS:
+                world_n = _m_vec(rotm, local_dir)
+                view_n = _m_vec(view, world_n)
+                if view_n[2] <= 0.02:
+                    continue
+                axis = 0 if local_dir[0] else 1 if local_dir[1] else 2
+                others = [i for i in range(3) if i != axis]
+                light_amt = max(0.0, world_n[0] * light[0] + world_n[1] * light[1] + world_n[2] * light[2])
+                shade = 0.55 + 0.5 * light_amt
+                # cubie body face
+                corners = []
+                for a, b in ((-0.48, -0.48), (0.48, -0.48), (0.48, 0.48), (-0.48, 0.48)):
+                    lp = [0.0, 0.0, 0.0]
+                    lp[axis] = local_dir[axis] * 0.48
+                    lp[others[0]] = a
+                    lp[others[1]] = b
+                    wp = _m_vec(rotm, lp)
+                    corners.append(project((pos[0] + wp[0], pos[1] + wp[1], pos[2] + wp[2]))[0])
+                body_col = tuple(max(8, int(v * shade)) for v in (30, 30, 36))
+                d.polygon(corners, fill=body_col)
+                # sticker
+                if local_dir in c["stickers"]:
+                    base = self.COLORS[c["stickers"][local_dir]]
+                    scol = tuple(min(255, int(v * shade * 1.08)) for v in base)
+                    sc = []
+                    for a, b in ((-0.37, -0.37), (0.37, -0.37), (0.37, 0.37), (-0.37, 0.37)):
+                        lp = [0.0, 0.0, 0.0]
+                        lp[axis] = local_dir[axis] * 0.49
+                        lp[others[0]] = a
+                        lp[others[1]] = b
+                        wp = _m_vec(rotm, lp)
+                        sc.append(project((pos[0] + wp[0], pos[1] + wp[1], pos[2] + wp[2]))[0])
+                    d.polygon(sc, fill=scol)
+
+        # HUD
+        s = self._s
+        d.text((int(14 * s), int(10 * s)), f"MOVES {self.moves}", font=self.font_score, fill=(255, 255, 255))
+        status = "SOLVED!" if self.solved else "SCRAMBLED"
+        col = (94, 234, 212) if self.solved else (251, 191, 36)
+        d.text((self.CX, int(16 * s)), status, font=self.font_hud, fill=col, anchor="mm")
+        d.text((self.RW - int(14 * s), int(10 * s)), f"{self.RW}x{self.RH}", font=self.font_hud,
+               fill=(203, 213, 225), anchor="ra")
+        d.text((int(14 * s), self.RH - int(24 * s)), "drag to orbit · U D L R F B to turn",
+               font=self.font_hud, fill=(148, 163, 184))
+        if size != (self.RW, self.RH):
+            img = img.resize(size, Image.BILINEAR)
+        return img
+
+
+class CubeTrack(PacedTrack):
+    kind = "video"
+
+    def __init__(self, game, fps=30, size=(480, 270)):
+        super().__init__(fps=fps, size=size)
+        self.game = game
+
+    async def recv(self):
+        pts = await self._next_pts()
+        self.game.step()
+        return self._pack(self.game.render(self._size), pts)
+
+
 class X11Capture:
     """Continuously capture the headless X display into a latest-frame slot."""
 
@@ -2217,6 +2578,10 @@ async def run_page(request):
     return web.FileResponse(os.path.join(HERE, "run.html"))
 
 
+async def cube_page(request):
+    return web.FileResponse(os.path.join(HERE, "cube.html"))
+
+
 async def health(request):
     return web.Response(text="ok")
 
@@ -2254,6 +2619,9 @@ async def offer(request):
         if mode == "run":
             q = RUNNER_QUALITY.get(qname, RUNNER_QUALITY["smooth"])
             game = RunnerGame(rw=q["size"][0], rh=q["size"][1])
+        elif mode == "cube":
+            q = RUNNER_QUALITY.get(qname, RUNNER_QUALITY["smooth"])
+            game = CubeGame(rw=q["size"][0], rh=q["size"][1])
         elif mode == "fps":
             game = FpsGame()
         elif mode == "game":
@@ -2332,6 +2700,8 @@ async def offer(request):
         )
     elif mode == "doom":
         track = DoomTrack(get_capture(), fps=q["fps"], size=q["size"])
+    elif isinstance(game, CubeGame):
+        track = CubeTrack(game, fps=q["fps"], size=q["size"])
     elif isinstance(game, RunnerGame):
         track = RunnerTrack(game, fps=q["fps"], size=q["size"])
     elif isinstance(game, FpsGame):
@@ -2377,6 +2747,7 @@ def make_app():
     app.router.add_get("/gzdoom", gzdoom_page)
     app.router.add_get("/fps", fps_page)
     app.router.add_get("/run", run_page)
+    app.router.add_get("/cube", cube_page)
     app.router.add_get("/health", health)
     app.router.add_get("/favicon.ico", lambda r: web.Response(status=204))
     app.router.add_post("/offer", offer)

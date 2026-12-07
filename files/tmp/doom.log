@@ -1,7 +1,7 @@
 DEHACKED:549: warning: Cheat sequence longer than supported by Vanilla dehacked
                          Chocolate Doom 3.0.0
 Z_Init: Init zone memory allocation daemon. 
-zone memory: 0x7888beae5010, 1000000 allocated for zone
+zone memory: 0x7d5aaa8b9010, 1000000 allocated for zone
 Using /root/.local/share/chocolate-doom/ for configuration and saves
 V_Init: allocate screens.
 M_LoadDefaults: Load system defaults.
