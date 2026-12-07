@@ -10,8 +10,8 @@
   },
   "cost": 0,
   "tokens": {
-   "input": 15944561,
-   "output": 78750,
+   "input": 16033183,
+   "output": 79169,
    "reasoning": 0,
    "cache": {
     "read": 0,
@@ -21,10 +21,10 @@
   "outcome": "succeeded",
   "time": {
    "created": 1796598205215,
-   "updated": 1796602940668,
-   "busy": 1796602569476,
-   "idle": 1796602477271,
-   "viewed": 1796602477271
+   "updated": 1796603247161,
+   "busy": 1796603238037,
+   "idle": 1796602946814,
+   "viewed": 1796602946814
   },
   "title": "Greeting",
   "location": {
@@ -21927,6 +21927,85 @@
      "write": 0
     }
    }
+  },
+  {
+   "id": "msg_24de128fa001YrXSOaXgg0cM2r",
+   "time": {
+    "created": 1796602931476,
+    "firstToken": 1796602940674,
+    "streamed": 1796602946727,
+    "completed": 1796602946730
+   },
+   "type": "assistant",
+   "agent": "build",
+   "model": {
+    "id": "tinsel-alpha-free",
+    "providerID": "opencode",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "",
+     "native": {
+      "itemId": "rs_6b15fc3ca5b3740a6a424331:rs_01a24de14c7472eaa84434dbb27fa52c",
+      "reasoningEncryptedContent": "Q-PaDgHBibH7q6ZF_3oLlTZYG8B2zq3P4ss2qWt69nAGyA6THTtTWmpPAa4b2IZsaSDe85dzlSWd0no1nx_RE5UVZKnZ_ShaWbBeW45JcwSJFTOxCT6ga-fV2wRa6W2Ts8vhYnjVFPq_fuNYjPSoHxQ6jd5Hz-nAJbEJcrYnJXUvFCiMcWDmTv3OAF2GkEuy5X3jhpqDdp4G6FslIv69wcZXW-C-u-8KWRN3X6RydyxdBoRlPzeHx2WxR-yLPaxRgNcHgdv9QHfi9xQyMJ3B81qI7pRwICOzKvSHYN92mEXct_s464NKZAgdBTTWmE_-HY5vjC5JY6UeN4VD24sszY-JNK3UaU8J1ng2bMVsbGtw7gDBiD974wOpj4l_kNaosuSsI_5xwU34m_VdGa7Wc6cDCzQPXs2NAovyOpb-3XY05H0Luj1YUFQqW_Sg1aR2ta-H2OHqSF2C8QnPEi588oODAc9KthfDjJAg-V2147aQSaSlMAe2xUxwBgjOXzGY5IO1OWohzAJEMA1_UiCqKw83uEnv5DP3AIpyLkufQrWXTCjr8v5q4L4eaKrwKkMtbXLa61IoqvXAHz1SYBrNxZwsxqUoxxEdcNMyuR1T7ssbpJaggppewzA6pmYUXGyLFnTr45ZOFlYo4ldjlPl6VEm5evNXdOsRxAkiYSl0GSDGcDo0oux6uPRxGqkfZ1ORcd8NYa0omVSBG_9Ir-XYiX9IBZUKZby5Gb_zOgOPmxp1awX_oh78JPFkckacep9DCoQR9KWsSm42SVICkDOLgalKnXZynYdS9K3w1baVEsJPIuUHK3w4CKGwNoLcMNucqh86f_GrLD7I8obVAq8SxxdB1CpTfOV-0zHcqtl6Mc_fbdRT_nMIma6f52ZKvLrs8o7lFwdtN748hvYYMzGrDDrTWoXHj0sWv9e4U3HdS4r38J2KR0uAa8cBkiwg3ELpWyZ4jhBHIpOREi1TgImWZxZKbmP2KqmlSCu3wUP1p4z4ZbLn4FBc23NwyziHuAE8QWfuQQTm20UzUMO3JvjrNCFkSM0DSoRBBUdtdA27mBeEVzuKQW64ULy4J6d0oMTUAj2I7QlH9Nefzihxc-zr6a6yTNhKxi9p0vyoC9AcPM66xiqltCUKOl5S3M7nhlu9vK6yIHs3qorwGcS9g7UkrbQTTiP09Q4DGiQTqg8EwKqCy-mrbfkO-x-J290Gxx383wFzp59qdjSSKqy7MKNWmkJ64WuQpi19ALJHdmz41TgHiVisHdJcYykyPgBE1oRUWU5YvjeM-Szoc4WzzsYsYMueeIqxGlGznb5D36snyoi0IcXU-BW-DhMwYo0t_6Jye014KK5UrddoOs_JOF0CMx6M7umZyeO5k5FnlkJwtFj3HNG5Y9x6xP_D7Ta8rr3mrRnDovPaED_Q1eKp5ggHN2mkfugVmHx9yI8KoHdyA_pk-Ckez92ESP0NtcvQ-wx2iHbvowayUFK7UWGblGFooGBtcgfqrZBymJlTATb_-BPpV9pl_T-OyXKxJUzaPD9UWu8axWe3FJQZIEJ-JkY6Y9QHWFw_I36uVp10mbw0sxc-3ceXkepehT8g4JQKC4-cuqODkh4OazbXr0kjQNtS0G8qwIzajXaNGuWryrK0WO4hZL6lVHZ3GSSLLo7taNsdvBkRBuE3kfoMnIG-z1tAEuyEmcM9zXwp88Lm8YUt_qfSgsAKPk_ZRxYGpKjtU7QH5rel38M0-q1DGYUMMSsjNexpmZr6e54hlXNVZsT4BZvJHbsDfYQXmyUSoodGTM1G_ngBK9nn8ifs9Yr2ikRsXXRfoJX8cW6e1EeUeuOZpuUtD-0gPMUo04bk3MgqvHHSmGImrNW50mFeN88dPYPMBEPxIgKfFkyv5GZDTN31OR6a1ByPAaekKqlZBPE4DxGL8TWotDK_b19bssqdH2HdfUr7SuHVXBh-bK5mLk6nnBBbfAw-z5r-o9Ny5s2WEKbpbWwRWUjwwGzjEhotrJ6BvM-XSjSAGdmYIBriFBZKxHCqxPtKJA9QdTT2UrBr9AyMg2boGVeBeVkgbR_4kU0gx8W_1C58kHXskbtVG31azePhZQ3quw78ZdMPx2WSA8VpdlMO4usHe4pxOA_TiWfWIB0G5NbwAloJfD1gj0Qdt0bRu4uhz2UNZyS69yK2ZRYCohbjK4tAthcMm8OocW6Dk-pd3Db-Nkrfi-qc6HvrLX_hIXjPyj1st3fT5zlgAzwQhdFwErsbtP_RxeprNV7-j8ZH-nGVg6xsNGoWBl6pAx_FB91wlnfn9Xwtm1JrE8x2hPUS-dVClFz5O-KJZa7DAHAGOmTdqZzJ9QmDR22B_V1MiANiMVn_nJwKgNbCpl6kAgmSnuLHaKVakzQGPrjoLKeMhjKDDFTWYcDe0lOlD2SYHWzkiDRube784gHxZfu9lo-kalLcoMq_KxdhFe2tULdq3uym-bLflm2yEr-GlurFWTzYa1Y9XK_OLTnDIA1d3ZIdRwQKxQIHGz1D4IeZr03uWdYLdAI_EcyCMcvEDeoszCrUi2KTeTGFzr9Oca4wqHexZnncjzXgv9l51h2zpXoiC-j2XzWF7UcTZITv8oTc0DPIENJtpdOaSFuFCBscVb9nSfyHjqVKFAxgqDhvgWqe_BG95I7AvYGX8GO8JwnZ1mvl9hZ0occQ2-uoecEtW4oPGH3eEmKH1BunyMmpMgXF1HsU-iQMKKUAo0sE0C3NM7UI0VEiAGHQnieNZWnT193N0-trTuboY-44us6T3NXXObshEeb2mVBil4I"
+     },
+     "time": {
+      "created": 1796602940676,
+      "completed": 1796602943014
+     }
+    },
+    {
+     "type": "text",
+     "text": "Yes — and I built the proof: a proper 3D Rubik's Cube, smooth on this CPU-only box 🎲\n\n## 👉 https://stream.ubeqvarkqoak.opentunnel.xyz/cube\n\n### What this CPU can actually do\nThis is real 3D math, not flat shapes pretending: **26 cubies** with positions + rotation matrices, perspective projection, per-face directional lighting, painter's-algorithm depth sorting — rendered at **~5ms/frame at 270p and ~9ms at 720p**. The reason it stays smooth where GTA V-class games can't: it's ~100 polygons a frame instead of millions. Lightweight geometry = polished 3D is totally doable CPU-only; heavy textured worlds are not.\n\n### The cube itself\n- **Drag to orbit** (mouse or touch) in full 3D; leave it alone a few seconds and it auto-rotates\n- **Turn faces** with the U D L R F B buttons or keys (Shift = prime ′, or use the Prime toggle for touch) — turns animate smoothly over the layer, queued if you mash them\n- **Scramble / Reset** buttons (Space / Backspace on keyboard), move counter, live SOLVED!/SCRAMBLED status — all streamed back in input acks like the other games\n- Fullscreen on touch-Start, same as the runner\n\n### Measured through the real stream\n- **Smooth 270p: ~29fps delivered**, ack RTT ~2ms (local test)\n- **Sharp 720p: ~22fps delivered**, ack RTT ~8ms avg — rendering the cube at 720p costs only ~9ms, so here the encoder is again the only bottleneck, and flat-colour frames compress cheaper than the runner did (~15fps there)\n\nSo the honest CPU-only ceiling: simple polished 3D at full 30fps in 270p/360p, and even 720p is *viewable* at ~22fps for a cube-like scene — but a GTA-world-scale game would still crush these 2 cores. Try scrambling it and orbiting fast: that settling motion is your input→render→encode→decode lag in its purest form.",
+     "native": {
+      "itemId": "msg_01a24de1563e771f9086144bd9424bee"
+     }
+    }
+   ],
+   "finish": "stop",
+   "native": {
+    "responseId": "resp_6b15fc3ca5b3740a6a424331"
+   },
+   "cost": 0,
+   "tokens": {
+    "input": 88622,
+    "output": 419,
+    "reasoning": 0,
+    "cache": {
+     "read": 0,
+     "write": 0
+    }
+   }
+  },
+  {
+   "id": "msg_24de164fd001LuVn8lolJQPFnD",
+   "time": {
+    "created": 1796602946814
+   },
+   "type": "idle",
+   "outcome": "succeeded"
+  },
+  {
+   "id": "msg_24de5d141001q6xBIn6t8Js4eI",
+   "metadata": {
+    "displayText": "Ye i guess we done a lot cpu cant render much with gpu i gyess latency will be liwer but still country ping",
+    "comments": [],
+    "attachments": [],
+    "agent": "build",
+    "model": {
+     "modelID": "tinsel-alpha-free",
+     "providerID": "opencode"
+    }
+   },
+   "time": {
+    "created": 1796603238062
+   },
+   "text": "Ye i guess we done a lot cpu cant render much with gpu i gyess latency will be liwer but still country ping",
+   "files": [],
+   "agents": [],
+   "type": "user"
   }
  ]
 }
