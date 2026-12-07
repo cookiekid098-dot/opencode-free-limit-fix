@@ -1,0 +1,76 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "opencode/tinsel-alpha-free",
+  "agents": {
+    "build": {
+      "model": "opencode/tinsel-alpha-free"
+    },
+    "plan": {
+      "model": "opencode/tinsel-alpha-free"
+    },
+    "general": {
+      "model": "opencode/tinsel-alpha-free"
+    },
+    "explore": {
+      "model": "opencode/tinsel-alpha-free"
+    },
+    "title": {
+      "model": "opencode/tinsel-alpha-free"
+    },
+    "compaction": {
+      "model": "opencode/tinsel-alpha-free"
+    },
+    "summary": {
+      "model": "opencode/tinsel-alpha-free"
+    }
+  },
+  "providers": {
+    "opencode": {
+      "models": {
+        "tinsel-alpha-free": {
+          "cost": {
+            "input": 1,
+            "output": 1,
+            "cache": {
+              "read": 0,
+              "write": 0
+            }
+          }
+        },
+        "big-pickle": {
+          "disabled": true
+        },
+        "deepseek-v4.1-flash-free": {
+          "disabled": true
+        },
+        "subq-savant-1.4-free": {
+          "disabled": true
+        },
+        "seaglass-alpha-free": {
+          "disabled": true
+        },
+        "tidepool-alpha-free": {
+          "disabled": true
+        },
+        "hy4-flash-free": {
+          "disabled": true
+        },
+        "iceman-free": {
+          "disabled": true
+        },
+        "flint-40b-free": {
+          "disabled": true
+        },
+        "nemotron-3.5-super-vl-free": {
+          "disabled": true
+        },
+        "mimo-v2.6-flash-free": {
+          "disabled": true
+        },
+        "nemotron-3.5-lightning-free": {
+          "disabled": true
+        }
+      }
+    }
+  }
+}
