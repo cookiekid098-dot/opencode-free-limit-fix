@@ -30,7 +30,7 @@ async def main():
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=60)) as s:
         async with s.post(BASE + "/offer", json={
             "sdp": pc.localDescription.sdp, "type": pc.localDescription.type,
-            "mode": MODE, "quality": "balanced"}) as r:
+            "mode": MODE, "quality": (sys.argv[3] if len(sys.argv) > 3 else "balanced")}) as r:
             ans = await r.json(); print("offer", r.status, flush=True)
     await pc.setRemoteDescription(RTCSessionDescription(sdp=ans["sdp"], type=ans["type"]))
     await asyncio.wait_for(got.wait(), timeout=30)

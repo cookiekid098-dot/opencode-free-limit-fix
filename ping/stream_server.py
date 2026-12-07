@@ -1155,7 +1155,9 @@ class RunnerGame:
     def _make_sky(self):
         img = Image.new("RGB", (self.RW, self.RH), (43, 35, 80))
         d = ImageDraw.Draw(img)
-        stops = [(0, (43, 35, 80)), (70, (122, 63, 105)), (115, (214, 105, 84)), (self.HORIZON, (242, 166, 90))]
+        _fs = self.RH / 270.0
+        stops = [(0, (43, 35, 80)), (int(70 * _fs), (122, 63, 105)),
+                 (int(115 * _fs), (214, 105, 84)), (self.HORIZON, (242, 166, 90))]
         for i in range(len(stops) - 1):
             y0, c0 = stops[i]
             y1, c1 = stops[i + 1]
@@ -1175,18 +1177,38 @@ class RunnerGame:
         return img
 
     def _make_skyline(self):
+        # RGB strip with the (purely vertical) sky gradient baked in per
+        # row, so render() can paste it unmasked at memory-copy speed.
         s = self._s
         total_w = int(960 * s)
         strip_h = max(24, int(120 * s))
-        img = Image.new("RGBA", (total_w, strip_h), (0, 0, 0, 0))
+        sky_y = self.HORIZON - int(strip_h * 0.87)
+        img = Image.new("RGB", (total_w, strip_h))
         d = ImageDraw.Draw(img)
+        fs = self.RH / 270.0
+        stops = [
+            (0, (43, 35, 80)), (int(70 * fs), (122, 63, 105)),
+            (int(115 * fs), (214, 105, 84)), (self.HORIZON, (242, 166, 90)),
+            (self.RH, (122, 98, 76)), (self.RH + strip_h, (74, 60, 48)),
+        ]
+        for row in range(strip_h):
+            fy = sky_y + row
+            col = stops[0][1] if fy < 0 else stops[-1][1]
+            for i in range(len(stops) - 1):
+                y0, c0 = stops[i]
+                y1, c1 = stops[i + 1]
+                if y0 <= fy <= y1:
+                    t = (fy - y0) / max(1, y1 - y0)
+                    col = tuple(int(a + (b - a) * t) for a, b in zip(c0, c1))
+                    break
+            d.line([(0, row), (total_w, row)], fill=col)
         rng = random.Random(7)
         x = 0
         while x < total_w:
             bw = max(4, int(rng.randint(28, 66) * s))
             bh = max(4, int(rng.randint(38, 108) * s))
             col = rng.choice([(36, 31, 56), (44, 36, 64), (30, 27, 48)])
-            d.rectangle([x, strip_h - bh, x + bw, strip_h], fill=col + (255,))
+            d.rectangle([x, strip_h - bh, x + bw, strip_h], fill=col)
             step_y = max(3, int(10 * s))
             step_x = max(3, int(9 * s))
             win_w = max(1, int(3 * s))
@@ -1194,7 +1216,7 @@ class RunnerGame:
             for wy in range(strip_h - bh + max(2, int(6 * s)), strip_h - max(2, int(8 * s)), step_y):
                 for wx in range(x + max(1, int(5 * s)), x + bw - max(1, int(5 * s)), step_x):
                     if rng.random() < 0.45:
-                        d.rectangle([wx, wy, wx + win_w, wy + win_h], fill=(255, 210, 122, 210))
+                        d.rectangle([wx, wy, wx + win_w, wy + win_h], fill=(255, 210, 122))
             x += bw + rng.randint(1, max(2, int(10 * s)))
         return img
 
@@ -1457,7 +1479,7 @@ class RunnerGame:
         # skyline: strip is 2x screen width, one paste covers the screen
         off = int(self.distance * 3 * self._s) % self.RW
         sky_y = self.HORIZON - int(self.skyline.height * 0.87)
-        img.paste(self.skyline, (-off, sky_y), self.skyline)
+        img.paste(self.skyline, (-off, sky_y))
         d = ImageDraw.Draw(img)
 
         # track trapezoid

@@ -1,15 +1,1 @@
 webrtc stream test on http://127.0.0.1:8770
-env -> none
-pc state -> connecting (run)
-pc state -> connected (run)
-datachannel opened: grab (run)
-pc state -> closed (run)
-pc state -> connecting (run)
-pc state -> connected (run)
-datachannel opened: run (run)
-pc state -> closed (run)
-pc state -> connecting (run)
-pc state -> connected (run)
-datachannel opened: run (run)
-pc state -> closed (run)
-pc state -> connecting (run)
