@@ -10,8 +10,8 @@
   },
   "cost": 0,
   "tokens": {
-   "input": 16033183,
-   "output": 79169,
+   "input": 16122244,
+   "output": 79357,
    "reasoning": 0,
    "cache": {
     "read": 0,
@@ -21,10 +21,10 @@
   "outcome": "succeeded",
   "time": {
    "created": 1796598205215,
-   "updated": 1796603247161,
+   "updated": 1796603255830,
    "busy": 1796603238037,
-   "idle": 1796602946814,
-   "viewed": 1796602946814
+   "idle": 1796603255886,
+   "viewed": 1796603255886
   },
   "title": "Greeting",
   "location": {
@@ -22006,6 +22006,65 @@
    "files": [],
    "agents": [],
    "type": "user"
+  },
+  {
+   "id": "msg_24de5d77b001mz44lwBnUc88bi",
+   "time": {
+    "created": 1796603238346,
+    "firstToken": 1796603247169,
+    "streamed": 1796603255817,
+    "completed": 1796603255830
+   },
+   "type": "assistant",
+   "agent": "build",
+   "model": {
+    "id": "tinsel-alpha-free",
+    "providerID": "opencode",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "",
+     "native": {
+      "itemId": "rs_6b15fd6f830298e033cc4e7e:rs_01a24de5f9aa77ed96ab8630992f7d79",
+      "reasoningEncryptedContent": "Q-PaDgGC61ANHMJXQS3Lc2rb3eQ_0nFKtojkSHpkprobmLSffoNQEHBpGCAxeT7hSLwmnjaGDlDLl9Ql3rtK-X3_tgCg0HznFCUI81h605qvoebCNOYzg6AcHqG88R1fWzYN43Djuwd1h7k0BvZBxoBLMwoU7zU5pdQMuGyjBfabwy81L63KZuDAiEYcZDwvwh_xIKB9WpzMhUHJ0Nerb-X2z4Ie88e7BRjEeBrJ06eBaO_M4kvOXu0YCPPCIb8mfw0D1lQEGZ-RDa9AFCVxjKsYyM5P6zyX0Zuf650e0FXCmtNUf-8OuOUgeAOSlv_yCoxdasqu9aVGBED0ITQgsUtfh9GgfsA6-8qnGOfE5sIqrUvVcWRddOI-SidcvfmFZaB7Z5UK6pmptRDQI-qmvp8S8x63du4ZxzEW_YJJRLjZQsjsdtW6JuamaFJ86J8q2BGUJs6CLW-mo-zNdLxFsODAFbENLC52n5i7s6M6va_HUmIMPqeYdcPoA-zTC3LjhkEq8GarHruGDgwbEP3t16O4R0pLFCrb9jBVfUkgk77Zp3YloePfb7fo13aL718dkFm_spH2_FTQTTbmuVRquEoSQhb3qOzlLXycuRA4O91Q4k6fmX-WqZ2L_xWPZHj4L6COtV56IvuKVIuMyGivAPUTqo7OUS4T8eBQIXHiQU-Xb54MGfuCge1uNaZhf1njXhk4EuUQ7PNPcYBG05RcO95cVnjngBHJ6PYwNMMFlux3jkAE3osq4Hxw_tTG4Gvb0zatjzOpHJz5X-Yy8Oah4wmNxSUC3hd2967YYWrUAgQmRG-nX03nn33BkpMyHxcJ1FserGPRBEuEO-nB8vf3V1rGEozDcD81ybXrflKJV3jdJEGLXCSmLPhZZgKYpg9jIT-CeeZuj0zRG0o0caUaWWiff52GvPBqVSHaHsOI6kIyUMrKrjIaHGsJo-lPTexFKK9i3aCK5cND4wsPThBNm7yHFnk6NyiRwqulLjhEMnrqwyKfirfWAIyaZZFO0nk_2w7A_iokncrtDvR1oCikJpzDxUPrtLBFN-KsyDkmfrPutO1DgOAi7G4Whxm-sUJfPcD6VN2mjIhojgqht1VstdsJYCXeTMd1MpY4AJ9IS8TPW8_eQhF837nztjlMAwQ1bERGD6T9BPsFtd6V13M9TktTO22RZmfP7RU7Va-Xb8_WI6Ll9Qwp3hgJiDQVDBHoIHpM7djyHPyH4mSDNxyFyWdUp8rx0o9e2YBp7icw3-BaTytTbGYdTj2M37HwVcoLFqaJvmwU1zdhIzbEgoIv-FLoHsw-yfBh8pWhaj5sS6ulUL9ibYp7xyqgsG3n13bjpM2bUbxxUr_NuhC_Rwoi87Ppoaubcie7aj17auHRKUY6KQt8gcj4LxWQAUno2aE6yGBmjBoAarag3shlcoVkyQ4OBfngK5QWRC8-RiwpOB-kL37UOOY7dk0_m3TxUXuDLnXcz8dxilhMzPutSAt71GFC3cckAltme9pxtw89CXBh5PTGuxj_0dxfWZskgk-kOx0D0u8BmjUd_ZxDgT9eFyI8EInVMDIAKHJzoIfS3m1aKia1YWoOjAiN6oH7im-R1EhpgtFMc9LCG-5vYKP9uU0un2SeevpIKCXHxpUZe_kMOnOEcJ3pydBBvFhenFldFNpHqXm2lu4bkoDZc4XMIyzNGbgDob6JTifq0bLQ1q_2E6pGVHEscxau-kGdse47asxtzSw2M2keu3ePGblGY99CQhrswLyQxAinZz2Yp8P2YlDEbRzvWLkTYf6aDtpD61B06yrDv5PfNuvdKDo4nSbesPcMhtZE3MCryHYQGj-_YDWjJ3HrGjbBWacufQ9jR7w588Va8Js6L60XKCuVXuhHGdMUlUTA5QkLY6zEXC_daOGUCWfDSu55p7V947zk2P6MeM0QlKFQ9S9A-HOo56sYwwUzlko9NYGlCCfDb42zWqWxNw7Gz_s9fA9DwygUkJ1GzXiKzbeFYvTRSG_FYTA3McyHgQC9s4QjXEdu0Up6tcIngEYCAzjONwaxepYE6ycHXX713Xkb_EbUCAIYfWVR_OsOQfnpUSZNfxhOVjEvqPRX0o718aicvS9mTQR1ReLrtMBrT4yOVa4BD1WGqjVOzS7SXzRcRaY2JV79yr57p3_Z-p5wz3_1TyNDkYs5-YP4A5UysI7-OsVEOMi76naRW_KnFV_8Lsu5pj27sG9zuv9id2IPizha7e5oMSs6p3q0ylG182YQmO9nC4iqt6Yc-KAfpUho2TH5DSdfvcnN9fWnpNxM9H_K0aA05QH-e2B_Ok4nw4S6W0G3tRJBpT26HFkRsGnGFpjDytqxD8gXMY-eL2xvytrNhPmfCCDKvJ1zgHCHwtIGKKkO5aD6WCBIbiDWMxL_Zud9G0LD1rj7rcstGFrBnPQPZDGhBreCoOvPW1ITEYw5-jOeKEiR6Z6Nv8EIOTf9_opm-HfyNrK3PXJhokUKLYG7bc6RTdH-W9wbf4ECAWlALnm6LIaM-MHVkNrDevNDh-vOYFFpymcbYrs0_NPfl6GSLVGxVBZPnr7Uk022Lmf7Ypw7nQVgSixsS8SKlIWwnv4E14SX3Vl578JIh4iWsiHSMVfpb9UhrviEmAaPKllQpIkw0oeA4ZaMAkg8DT47lPwYzs53Hj845vO6vaRAMXlKHNFQl2wv-tRDAhpeBySZArRn66d4P9KTrjxmrS_Y_L36rqmmSmfvZayhezX42ImVu0MXdXB21gtUyyjWRzOtcmi6x2m1lw_jHvcF0HncarpB5hgSuWfnt01-3XmXypxZxRlFqUlh0EUyrVxxZjU99OKP2QyR8bqXME0BYn_-8oS9slu4UCTrKMlWLBAKp40ikUGOahVwwxPu6MDU30LvydTvQ0-ncQXIinz3zgYf3zZhc81hrp8UJCh47lAi_Xh0P1JukzscdkM51V7J6bHRBHtw413yMOV3w1yqvhqEu_ydCgH26DP4XRLNM2Ig0SDjmA6l1OLLLDoY0KP1p1og49fzMu3513LlgvdawPA6uS-C1mtxlwz07j6VGGF6LDbQ9fGt2DjFoewShH1XrGfUsTReHw_ATjPjiq809CbPZig2Oc6YFv_elya4HMVvhkNrQgLqAdVPU893izZhBpu7f9eamObydh8qEvXVU_JntFb5WFtYZvIKC-B7c497Alu0gcvXItuuZGHU6X_o_XGteZq5DieVmfFeVlJFnM7kjUrVxebGSRWKghQ3JIg_WsWu4V9Bo2cShivCMUkFSbdVBfb7tXYxQUsHK1CNlz0dz9H0lA5VjEIJTLHOxa4HxP17JLXMXVNwTUeUhszeP-vxhrcyptIc9YpO3HqmMJ5bWGA4cVJnKcfkrJ-D2C_gYxiSzjfDugKxSWlmXiarynWk8-dF5L8UWJmguxnSLm3zND0bomqEZvokJTF7tkxCHwHPWTIiWK3W-DPM40V10TP1c-g86OMvNg45EEYia6e7CAI3WTI4eGOdSDvr3VKmH14bDQmJW8KOE7X8nZuBTGbPN_JQjA_F8JLK7AIZf0HRZmu0yQ5D6QUoQwkCEQKXHzyGZMpMWUZxKFUv5_oaXSlnP4tzwBGr8jD2d6DMHInl2GmNoDtHsxzuB6V66QLnK-M4mgmmrbYXA8M7POHQjm5R1QSBMZml1RsHtW98cmK6kxhEiRIZPyLgqVhNA2n6yFWsUxyz7Uyyh6GNf13dgWYQt72ra6s19fsBxnkcImLN5JXsqASAysltMw6UPwb2RXoAmrFBrrT0FFIl2gN5CikLxnQ1KZ6Csvsctpv7YOnFssDVImZhsLXcptAA0fJ0tVPQIiqaI7_Ob6TVtvztv3rFZS7BL-cTzwwiXXHqTuSBzvuZu_0wX35GQw-wjwVXw0JBvpoFvqXmBv_7Cz_bubMCcS5Y8cZnDcp3gKucwUJ4YSYn9X3gLaW1imtNYD66enkCqVi4Wl3YJk3-Sv1F8O9EMEZ63sdYd7YyN3X0LNMUpl3EuW3QHT2wMyBXImr-7ujTifyjwbwIO99wzPYPkDr8xF7sL99TJK5vL4qEDx94TBmmukEJRZpEp8f41PlFA97Ma0PdURNhiz6-o10vyhKc3lk4t8iui1UF_b-JqHq0Rdr9K8-3n_N8c9Q-GjdXc1447b2KiNUWc9NGUXKvCez-5835JknA57gKpZPt2KglMcYPIsN-0IvXEf5EIaCP_WswjELKbHcWztAU341R8W9Pa0thRb5H1Aj3SX7p8ivZS5MBSaecN8Etl8-uGDrLlnZJxMMTCEqwBFv9QR3KPfnRqh6K6mMS302JKTE1G61r3l4OBZeuHRWWWbqrF9ADPuJfYXRbHDC7D0VVGkrHdgJDgCdB7Ou89ia7Pza_09g77zH4bZVIC7cYv8hEM1_WymUg2gdJ15wrCIxiDMNmpA67q9b143W7ZcQQKBZe7BTfKizdAPnIBoWz6fM-w5JzlTR6bwYbbvhe3nLYD2TEE_GbdvQjMyuzpkK1VurlHFYfmiTUJAIvRmnXKjoyvVe0obi1_UDE-ibrxqMFFF4GL7q9Tm4NMUyT9XH7M70Nd24B_1CCoJMtkYXOe9YGgINkMlqgWWLwmyUag6jOfCoEguOtO0bXVIGFggau4I2EgJP1W10GDefuOCM4V4PTZ2LiBOriSZfz0sSM0mRFLJLLpUELYZ7CQ6n31VHI0qtTjmiw88U51rvn1JYWhgYuqCokKb_SsbfpFtpKCZrw9-2xdU1cloPYWOWF7JRTB9sgA_6VYC0mU3JCtfzqhvQPvw7OvyD1gO8dLhRvhdSflCdVBUkJ7_N7ymcvOfPx35L6n8LBe91dA2j99EzpCifuj58th7RPjOXRCgab8eAI__b39kzBGKoNrTgWfwVGHUdeVp9AOEY-WMPnV0EUWwSnwE4KDgK3PF0Dz_hpXcKAzjDiyivWvnz30sSg-5u3FSJlacDGrr1qPeEbAJnpEeFBfbv3fi-V_2ER5ydG3aOU_KGSjzQoUsZi1ZtZxL6S7lrD9GILxqHKwti0v4OBbEHobmebTnIdrsEzRqK8dIGUeQPlYpkP5Flkq9mr8hdc59U0Ch96DgDxLAZrWNsYTnv6gtJmQpTWzdKerVftU3YedNK1_CO0KVzUzjFn1qT-LHEuK2NoF7B6gusyAjehsYGiwYRAR99dX1VevO49Xjz3hm-sUoTq9VM66BCfiPqgzjrr4h8Bsg6dXlOJm24BKyjYPJL7SpKZdil5Urd16Pbp8S8cllqAw9UY_21ZelTimpYdPtCQZxUgcaEf9wO-U0P4SWM9zRwc9FF4sP47cm_Qm--9kwMcz4Et1NtLbxkc5ZuW3VczLHDYE20SfsIFHb4PfBCTWlTOr37gVYbqN97h10Vw3AL0w1C0cP5eIGs4YOdLhBfSvItP-OeUMV4DjEMENwlSIQWl-S8nDQMdQelLfexIjEmgwDUf5NvsMBXPC8D9_J5xu-Kr6i1R7dWa62Z_-DvWKWSOy9N4W3lesYI4a2qGVfi2rMjr9w"
+     },
+     "time": {
+      "created": 1796603247173,
+      "completed": 1796603253672
+     }
+    },
+    {
+     "type": "text",
+     "text": "Exactly — you’ve got it right.\n\nWe did a lot on just CPU:\n- Ping test\n- WebRTC latency test\n- Pong and Aim tests\n- Doom + GZDoom HD\n- Custom FPS\n- Subway-style runner\n- Rubik’s 3D cube\n\nCPU-only can handle lightweight/polished games, but heavy 3D + 720p encoding hits the ceiling fast.\n\nWith a GPU like a T4:\n- Rendering gets much faster\n- Hardware encoding drops encode lag a lot\n- The stream itself becomes much smoother\n\nBut **country ping still matters most**. If the server is far away, even a strong GPU can’t fix network distance.  \nNearby server = low total latency. Far server = input still feels delayed.\n\nSo order is:\n1. **Close server / low ping**\n2. **GPU**\n3. **Good encoder like NVENC**\n4. **Light game settings**\n\nWith a nearby T4, GTA V streaming should feel way better than everything we tested here.",
+     "native": {
+      "itemId": "msg_01a24de6132677699932dc4f036d7dd5"
+     }
+    }
+   ],
+   "finish": "stop",
+   "native": {
+    "responseId": "resp_6b15fd6f830298e033cc4e7e"
+   },
+   "cost": 0,
+   "tokens": {
+    "input": 89061,
+    "output": 188,
+    "reasoning": 0,
+    "cache": {
+     "read": 0,
+     "write": 0
+    }
+   }
+  },
+  {
+   "id": "msg_24de61c4e001VL2cHlwklepLg1",
+   "time": {
+    "created": 1796603255886
+   },
+   "type": "idle",
+   "outcome": "succeeded"
   }
  ]
 }
