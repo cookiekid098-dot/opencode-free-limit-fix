@@ -3,3 +3,8 @@ env -> none
 pc state -> connecting (run)
 pc state -> connected (run)
 datachannel opened: grab (run)
+pc state -> closed (run)
+pc state -> connecting (run)
+pc state -> connected (run)
+datachannel opened: grab (run)
+pc state -> closed (run)

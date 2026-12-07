@@ -10,8 +10,8 @@
   },
   "cost": 0,
   "tokens": {
-   "input": 13438367,
-   "output": 65327,
+   "input": 13766941,
+   "output": 66143,
    "reasoning": 0,
    "cache": {
     "read": 0,
@@ -21,10 +21,10 @@
   "outcome": "succeeded",
   "time": {
    "created": 1796598205215,
-   "updated": 1796601771765,
+   "updated": 1796601819148,
    "busy": 1796601416351,
-   "idle": 1796601281177,
-   "viewed": 1796601281177
+   "idle": 1796601819190,
+   "viewed": 1796601819190
   },
   "title": "Greeting",
   "location": {
@@ -18619,6 +18619,293 @@
      "write": 0
     }
    }
+  },
+  {
+   "id": "msg_24dcf4f38001cDNkJWW2FarNOh",
+   "time": {
+    "created": 1796601761626,
+    "firstToken": 1796601771769,
+    "streamed": 1796601772586,
+    "completed": 1796601798243
+   },
+   "type": "assistant",
+   "agent": "build",
+   "model": {
+    "id": "tinsel-alpha-free",
+    "providerID": "opencode",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "tool",
+     "id": "call_01a24dcf76657509b6259358c14db976",
+     "name": "shell",
+     "executed": false,
+     "native": {
+      "itemId": "fc_01a24dcf76657509b6259358c14db976"
+     },
+     "state": {
+      "status": "completed",
+      "input": {
+       "command": "kill 54211; sleep 2; setsid nohup python3 stream_server.py >/tmp/stream-server.log 2>&1 </dev/null & sleep 9; curl -sS -m 5 http://127.0.0.1:8770/health; echo; echo \"--- sharp 720p grab ---\"; timeout 90 python3 /tmp/grab.py run /tmp/grab_720.png sharp 2>&1 | tail -3; echo \"--- smooth 270p grab ---\"; timeout 90 python3 /tmp/grab.py run /tmp/grab_270.png smooth 2>&1 | tail -3; ps -eo pid,pcpu,comm --sort=-pcpu | head -5",
+       "workdir": "/content/ping",
+       "timeout": 300000
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "ok\n--- sharp 720p grab ---\noffer 200\nframes: 91\nsaved /tmp/grab_720.png (720, 1280, 3)\n--- smooth 270p grab ---\noffer 200\nframes: 175\nsaved /tmp/grab_270.png (270, 480, 3)\n    PID %CPU COMMAND\n  57976 27.2 python3\n   6281  4.3 opencode\n  30589  3.8 opencode\n  31593  3.6 opencode\n"
+       }
+      ],
+      "metadata": {
+       "status": "completed",
+       "truncated": false,
+       "exit": 0
+      }
+     },
+     "time": {
+      "created": 1796601771771,
+      "ran": 1796601772581,
+      "completed": 1796601798240
+     }
+    }
+   ],
+   "finish": "tool-calls",
+   "native": {
+    "responseId": "resp_6b15f7ab8adbbf461bcd4728"
+   },
+   "cost": 0,
+   "tokens": {
+    "input": 82071,
+    "output": 130,
+    "reasoning": 0,
+    "cache": {
+     "read": 0,
+     "write": 0
+    }
+   }
+  },
+  {
+   "id": "msg_24dcfde9d0013RhI1RCyIyOGOt",
+   "time": {
+    "created": 1796601798318,
+    "firstToken": 1796601800918,
+    "streamed": 1796601802905,
+    "completed": 1796601803174
+   },
+   "type": "assistant",
+   "agent": "build",
+   "model": {
+    "id": "tinsel-alpha-free",
+    "providerID": "opencode",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "",
+     "native": {
+      "itemId": "rs_6b15f7c8f7cc9c8c6cc84388:rs_01a24dcfe653708da7bc34d040e3d9b2",
+      "reasoningEncryptedContent": "Q-PaDgGqTT-UpOdbPg7fMeD96tmFbN5XooD_lFxbagcbmtrKhhSHx_SeaVKeVUwHLOzhMTHkE15RRD_L01owMKdfIVsD9i5BZkDQxEvNWgeSsQGzTmw1ru7jT_PzWmCheSVmcdCj6u96q2hlzASiGBAw0Ygh8aYCLyWxEplgh7eE1QfGR4vSlwqLJIxW99tfd7VdKs3_WTOBbxRPoD0O8z0zD2r-T_rR5y_9TWIpIlNnZx1eZO7HGjL07E3EYJWDt7kYwwc6IiZyboamA_S8BmXndvevVpD_o1MKiNjUDjERGVVCKo6Jtb75PCfASjrAScCenL0hIyVDnma2G_DH1Th0OWpDTWg_MoCdKpn6jPZ7TWS-kB6tgckMdafouknhs4fYgAY_x5VokkA7U41iLrczdg4q6wCJSReBgtcRAEO98n92DQMoe3wL0itQCpS0wNbCUBG1crquq2GBXfeEbCavpCvg5Ajmh0XcGuIV42XBw6LOk-3FvL2jYJ6MYybI66htsZsSyQIT_p7uwGUEuK3GKgjxyAXAKQ2Zag3dvKUkD5I0XLIHo3fMN2FjpN6qc9upBvTi6BIqQtnuchsIfBj9wuhcpAsMuevKsHl20QS7HSFI7uel-7J4Bqlv6zaBx-da_F8OIa__VLpkblfhx2o4DH9t2xTluoIFVkuPBaQFInV8etXfM8SX6oTMldw0c3irL3UMXK3sRxjGcWTJZLnQwujTacVWUl3_ZJrzQMMhuTodC_TDp_YpthTqJnSX_FxYOxzHVruoOJ92Svc3kyhMG4wGko43yKVzC5NRytN1lZ_dyVtMjELHTfcPgenq7HeMD8g4PdgVugyKCbJbYeEJwXj7kFAZBrrW72nH7CoZwRhUugW6kWJLBdmR5avVklvu8U-glVgHY8p8fMUPUgJ9vXSTFEWVN_pz0kZt_8gj_M9mQYq9ymZVMW3zZf24kGkpBdIy5kKZtDAsS1VK8KuSRgebmtyL-EnhMVpk_KbaTxmJ0sua-s5GMT9D-xJ2n994qzX17ugQ34_vVgiFOWlblWCu-9aLoikE4ahl9l7hEWcXwqzRn-A4OBQHkGWPiUuQjfE-VEpwvb-NNPSuITWSV9Tddekrm4N_sQ6eGWDWnOLKdUUXso5GWO1SsT31BmP8MqgMuPkg0BnvsxDVEmwgylTseNHU63IMRgWDgX3k1-S87WVIoANw-kVmKl-DUpz4KSjmU0ljhlDaAVhvmFs-8UoF19LhakMQB-hJZ8qr02keUPxY_1wPCWuysFaGc0JzcSaIfN4jFjVCrGMhOlhYWef_qesHqdCPXcnBqia4zkhhEG9C3U94r2KXViMozgwIDA9Is7DK26StVk31ThcbVhQdzcN9celJ6R6RpF38CR2tH_pgUnhWywaOPNF22R3zLzXxr75u6TKhdv9UDqUdOFa4uLXyE73-xU182VEqgpsXAfbm0DpUQfREWmyax8CiXzj2_tFUv2cJjNwJUbBMqEMcir8VWGl6Bq6EBiTSpFVSeqd7CzpgBH8ZOmMd-WgTp0o0NlMUqju6cG2EPXMvGzV1yXM8Aa0qthuTiOzlXfDMf8F5k5w99VbqB_CEToo40pNmZNn9-ux4U48b2TdTu3XQjsHQZvC5jn_MxBS-O5ROkQdGMj7dENLSL3G9gw9MhSZBi2UDoAIGW4IDS_NtIZg-9iLPRKw3x7lI2i7fFjC7mCTb4YwVTtMJAkodAS8h0F7wmK5LWmtnkUs7HGsSFaILfjnDLsEeYh43WAHV0F_4gIW3bOyNmt8PRUbodSIs7mO-OEXUm52cdCuTCqaVffk9TLM5a_F8zQUFt3SFgle-y3I4X6ddJAoJU_Jq2YYVIPTJy9IfU7tnqz7jP9ZlpFdYmcICrGJiX4AsNx9sOszDTuagRPRibXDp6zLUxqNRu1B4pqYODDJB_PaC499rFEOlFcHux5jcm2o_Dk7s8o1TSSRlUgAAOviReSkqKM6Kib2eTJnrqnLj0Rv87K1sfSb3DvTAwflCL3TbhdOm_fx5qPo5nl_bPKUXDM9uij48LdZM4CSwakhqbZVGFHHDhioOPPyxrOf8OkrT96jL-sFCwN1LarL7OFoQaDzDML4sxg0oQ--i59vEDnaXyJoYIWMVEmjHX0XETK6CJWG7a9rexDQZADsFYr45CJ-jzumzOnwHb2VmoUW3EuINAJtgnCllRts36LXw__sdLpkKFDFXL7jvU5FWrtt5njbCBNKa79KrS7nbpi6pEQMXcwxct0ADjPk1F9MMtGw7MjWIZeJA5o8xTQBcwWOL8BCocEVxm2Yzwwp1fIiM2tztlG7bRouKP1X6CDZyFFYdiyUI_1myEtEAb3r3eVV0HlxYujVLGaowkauBFZWpOdznG_yN5-aJu_Vo3DDhtYtk4jowuba_inzsOxsW8LUEJ_n6IJ6k115G-6w5Rf9llVK0wlXJV-XTXF058ALvt9My3pWeho_wXBl4vzRNjWsf7_FWWvlrN5cSSGJFhGI7pXKGG-NmCSrUGEtGfblAdIV9Ta6uEufwK3Umhv4Y8RRfTYzPbsL9qOFjzw62lj4B9KAWemfD6quTj7Wm5seJ1Jw7H8gsJR8f2UtZjSs8Ql4HOLuCTGU26DyU-TOQHsLsLXqlfqv8z4EU49n8Je0cjvWc0EgoOuWV_4vDoKmArSl0GaOiZtBZvBT5I09Ht_ociUqzUFr7qqhOD1ci8VPNOy_aBO-JeZ63GZdqZ5KZUc-sUFKZK7hjifh3Jnfdjc5s0XtYf7u_Q3XZpMztcisbjcQ"
+     },
+     "time": {
+      "created": 1796601800919,
+      "completed": 1796601802566
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_01a24dcfeec77728acea09961b778984",
+     "name": "read",
+     "executed": false,
+     "native": {
+      "itemId": "fc_01a24dcfeec77728acea09961b778984"
+     },
+     "state": {
+      "status": "completed",
+      "input": {
+       "path": "/tmp/grab_720.png"
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "Image read successfully"
+       },
+       {
+        "type": "file",
+        "uri": "data:image/png;base64,[stripped-screenshot]",
+        "mime": "image/jpeg",
+        "name": "/tmp/grab_720.png"
+       }
+      ],
+      "metadata": {
+       "truncated": false
+      }
+     },
+     "time": {
+      "created": 1796601802570,
+      "ran": 1796601802901,
+      "completed": 1796601803171
+     }
+    }
+   ],
+   "finish": "tool-calls",
+   "native": {
+    "responseId": "resp_6b15f7c8f7cc9c8c6cc84388"
+   },
+   "cost": 0,
+   "tokens": {
+    "input": 82142,
+    "output": 7,
+    "reasoning": 0,
+    "cache": {
+     "read": 0,
+     "write": 0
+    }
+   }
+  },
+  {
+   "id": "msg_24dcff1d7001CDuiN3VDqBNjqA",
+   "time": {
+    "created": 1796601803244,
+    "firstToken": 1796601806038,
+    "streamed": 1796601808167,
+    "completed": 1796601809038
+   },
+   "type": "assistant",
+   "agent": "build",
+   "model": {
+    "id": "tinsel-alpha-free",
+    "providerID": "opencode",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "",
+     "native": {
+      "itemId": "rs_6b15f7cd436c5c128cf74a33:rs_01a24dcffa2e7048be5107d8429caf70",
+      "reasoningEncryptedContent": "Q-PaDgG5k6VM7dmXOEb9M2zRYcYiA-dTc_k85Gjz0RtCzFusIAxVJ64D0ObIns0_2dRLKfMOiJfgs8u1W74v0zGAOUVGl_7oKfUIr-MNFR77xXpa9rcN-lqtsovk9Xmp8PbCiH70eeKwukJCtWXWtqtd0K_iTmOXUHrP6VT4DW0hNEf0r63gmngpmMpIZ_rYeLhMyv_PnGqK3v4PaW-SAmMPjblyaVh1WueBEKh0dzNoZKiX9yaXf-k-1WRFvHnRCzmKMHX8-Mf4orM36sq-T-ttzDAl7YzklgVNFhkTj94ZKeK-v45YxuDFY1RkroPVgp7v4neOgm8g5W_mHi-O7vzJcIH82cmF4CExLwvgD5EPxCfcJM9h4RIN7p2EXF_mpnwrYR47EgAtfPdGrgYnwfXjlwWPYLMdNyLrxNYRsSV8chY4yxxWfFPGbVkWBmWj5HYfBv42yoqawhJPG5YPu90k6uzfr-aQ2sOh208hFvvHveQ-wXhOm1bK7iRlI3TRYoxugJrCtaW1SOgMPwJEwWLyi5iWeE0f_oR6bNFq1yxuy3DrA13R5uA6rpgCH8Oon5HzMdfrRpiA6UmHTkJffcEm8IS--LMaBJb9dDXxQHDM1IXyFzROqVck1QnhA4E0HiJmxOH_m1mz2ubw2QbifPuy2-hXQ9KMdFyT-_rQnkN630E3pH-dRjuKkikyfeTfrY8ry1Rc1qzT7Owvk36jRAS5CvWj4OknwBi8s9JEI5RDGv2oUUTt1zDepL-rxbhOP3zaRFHrC-wKtnuWR_x7bgL75c74hT99ytXfqzYyU2NzCucmVpnm2hdifjW1hSm88eVM0pQEBYtHcZmtTcxDLuVkkpQX1I0TSlCw8I-E-501yGZ8xUkNPk78EX72eqQa8Luf2FbgNCK6SqB21BoO2PYKyLXPPt9YyjxqiZdoSgMRL7gIec1EuyQODe1OIGhdwIIgS0hG2ILTxb7QYBXGfOVT7RUbQliLJ0ieDD89W7BElvgUlPKrv-gJ54GnZK-u9_Hkh0kev1ta1GMiSeacgmVFZHwvYmeRxuWzauG_7re9Z0bNN-3ExsHqEtQw-RWUtK8u-3mewQEgFiQvCHovhi8MQi0VjfaddzYVCg_x1cDkSiApgoGioV5Jele0s7CuceuN2ynZPY4o7-LFAaV5WPxOXvbEapNuRRhlCZ2R-sVCDEUdWW_xjvCOpaCJ2OYNPZl9F0wG0NxRN4j2aCHxvAdpwUNg44iPT7U2oncFDJg3wBliKw0Re0CzWvsw93ygZT_oC7gnAfF2Dt1Qi3DkG3FxUwlLYIqABUYBPECvPCY24_793SpDMypkiMLAnXteHTcpyqAxGs58GnHyIb0TNQjydg4yz30MQ8liARcIKOdkbRqFIevRFlXypM-pkFVP-Ghrz1L_mX_GW2Gb1jps6J0f_Al9MoBdmxwoqMNXuwCKDRBOFGgxqm-oxdQDrX4Vfl2R42Cr4FFGAV0DfdqLgfjsZN59bLwsMuX59hvBL9ZjRcf4kK8pqSAV7YOUwXXiMxXsd8UfXlt47URfVkaWSnMq_spz6E5c7b6UW8jJaP3qXuK4HkVSxS8YHWD5bP0DqqMYNTXjEUamdkQKaY_IAt2yVH9F90nZXMYXd-k295o-XCyp7mc1gTkNT4SXeexa2Of4VOuUifOTkvmgxzvtbvqHHpKfspn2FoNhoPUQMWNBgmjQaobvfVVJuOD31AZJJaQhmosc7XTN3HBcA0vqSolJ8Z9m636la-w9lmnbnnUEjk9QohwmFdNnRYOV47UP6_E8i6wGeKpo6sE8mw4cA3Pt05IK_GT4iNaisGtgObWo9QFDoME6-ibYY6ebAsD9LN9gvzPz4t9iovp40wwl22Uq12BcOv4qoN14Ppbdv4JEGNEC6Szh9ECM_xYYplrTzb23u77kwMWuqvYCerbtsldLHxMJxk-v1JSkaJiOtgHkUJcrsiMxlJCvPNpHsxWlZyKbFBbYKIunjzLX6RsqvgtK16pvqUI82vO1iW1Rsa1n9uwsnx0-csROQUyR4f8X010sTtWNQsvrluNKLXfewN2vbGw8NpTr4wA7Ej84vyBbglkRQm9OKmZ3pIvNJMlRb24zrJ5l9OvJMgGdmWPDhKZp1aT0m1mfsH1ASdGMvfODxA4Rvj1EIkHwf7vV-dD_o5MTYr1jco090dPrvZ_CYEx6fRrfASnDPN0MUsoCReBd0Ib3iWjNxEc_C5kRrYqJWTGN0HArqIPPMO6AzpyrMaXHtKnbB6Lit58iVUPBLmVNB0EZxZu_jL3npIopMsw_-2Vughk6kDOzvMm222s_48TQBlHwiQ5Ly2lUVYWwvFTJ7gHpJ8OSERhkrH1ojROy-k4dVMLFwZwJ4Ya4hXZ2S9OLPRmrQzlx9zuvDfynAMJavh_eH8e6b4D8_dqM3INSUjOJbeQNhjlJKf3T73C3y5K_rdRPUMtV5DP88HWMr6cR0ow-7luVlZO5pu7pqYWIkXcl2ZsvrH-5dhGzqoyTdkzflfREuiI3FcYFSFz9H59L_hUr9cRvGfIM3Qxw5M1y2LoOnnuW1UQa1SlqhhZgdShkuYprfT8l5mbL4gpDoU3WpYNluVK7tf1k-eEpMcDEuA5PtcRy6mjUVtKJ6E1V6N4T3BYwRRtbqlGekw2Xur4F_EjvEpD73VjoD1Kz2mDzQJelYpISMnoizjar7kpifi1-b9w7w-uj8XCs2cNswwKgqwStBa2thi-Ct35Xh3x-rfnH6HddMzw6UwEiGb8cnPGr-xZi29-1vcW_Jhw"
+     },
+     "time": {
+      "created": 1796601806040,
+      "completed": 1796601806992
+     }
+    },
+    {
+     "type": "text",
+     "text": "720p stream looks genuinely 3D now — extruded buildings with roofs/sides, trench walls, the works (sky seam fixed). Final live check:",
+     "native": {
+      "itemId": "rs_01a24dd00028712b8de70f5764a3e622",
+      "phase": "commentary"
+     }
+    },
+    {
+     "type": "tool",
+     "id": "call_01a24dd000fb704193271432607d5b95",
+     "name": "shell",
+     "executed": false,
+     "native": {
+      "itemId": "fc_01a24dd000fb704193271432607d5b95"
+     },
+     "state": {
+      "status": "completed",
+      "input": {
+       "command": "for p in /run /fps /gzdoom; do echo -n \"$p -> \"; curl -sS -m 20 -o /dev/null -w '%{http_code}\\n' \"https://stream.ubeqvarkqoak.opentunnel.xyz$p\"; done; curl -sS -m 20 https://stream.ubeqvarkqoak.opentunnel.xyz/run | grep -o 'Sharp · 720p·30 · more lag'; tail -n 4 /tmp/stream-server.log",
+       "timeout": 120000
+      },
+      "content": [
+       {
+        "type": "text",
+        "text": "/run -> 200\n/fps -> 200\n/gzdoom -> 200\nSharp · 720p·30 · more lag\npc state -> connecting (run)\npc state -> connected (run)\ndatachannel opened: grab (run)\npc state -> closed (run)\n"
+       }
+      ],
+      "metadata": {
+       "status": "completed",
+       "truncated": false,
+       "exit": 0
+      }
+     },
+     "time": {
+      "created": 1796601807318,
+      "ran": 1796601808146,
+      "completed": 1796601809014
+     }
+    }
+   ],
+   "finish": "tool-calls",
+   "native": {
+    "responseId": "resp_6b15f7cd436c5c128cf74a33"
+   },
+   "cost": 0,
+   "tokens": {
+    "input": 82142,
+    "output": 118,
+    "reasoning": 0,
+    "cache": {
+     "read": 0,
+     "write": 0
+    }
+   }
+  },
+  {
+   "id": "msg_24dd009d6001QakMg73qE3FtFR",
+   "time": {
+    "created": 1796601809451,
+    "firstToken": 1796601812198,
+    "streamed": 1796601819146,
+    "completed": 1796601819148
+   },
+   "type": "assistant",
+   "agent": "build",
+   "model": {
+    "id": "tinsel-alpha-free",
+    "providerID": "opencode",
+    "variant": "default"
+   },
+   "content": [
+    {
+     "type": "reasoning",
+     "text": "",
+     "native": {
+      "itemId": "rs_6b15f7d3a1a504ace3b24e41:rs_01a24dd012357444a95f173868193f68",
+      "reasoningEncryptedContent": "Q-PaDgF-s5yH4hMS7NOWSzPwgF6TU8gWmI0PrqFQUtSNjROjlLssus8Et_47V47IZyT2dt2VTqM2XM4F-fx8O4tEMI9_KbJGVXDkUCbyN9v7tvD2Fq78D7g41AdspaLQIRAb1fLIp8WAyrWi77D4v_NJJcuNa8Th1eg8JytjFEqP1SUgF-aCid0kU9Iezovp_Zb_RNXN7a3DbnBOt65HA-zIy2eqz40Sa7jltdrVjSPpdjRplKPJSMAmemhWsWBVGMe5Q_ByzAQlWzuzq8PxWPLYH73k0v_tfpKrVdNdKcy7AwFvord6RcO8ey1Jw8ffNcPL26JbO_q7zj8AvCl5siNPcLFvyCtQY1RJerim4ysRymabOTTyT8CcL0Ww5fN1sagqkfqNqswVWOc9UY95s-ptEZsdi6zE9kzSm9RJViDpXmj5TumENnAAZFxKbAk3V0sB1z1M4I3yisHknftJD1ZfLmGe_Yw-N2PXAJB2tR6VFKabA_bFXMSBMqBsgwNkE-JbvqytXBOKUwmrPzG6JpmL-HfqqYrRf2u9uE_Wd5AYRdwChNGbRsir_UsjvXsv9i2f1SrvyULELiEfjASFQXYjMGuEKkD2-pja6xtQtLGnCvIFy7vtGetbDDE-2IBiLJS31P8303e9RFRBHhsf-_JL6aAWZmFW25HyEHykrjwQzZa4AEPuqBqZwwyMqiiZikb7tk_0RgtKFA5SIJRxoHvuhsrGqiyvqc7bQ0P4Cb8gFfT54Em3zkUtcfF7U0kOU7b0Ltzug4xy-1f1HcRK0CyP011vKIIAlMu99tmJkxrEpKL3nbGlgDt0t4Y0aHj0ktSZF3YEMjdb7HeEgG5r1tgIvmDHx5Dk2Q8PYNRTwYxGmkvnjUVt2QyMhYjCu8IPFUCANSfv-45kVvtgDnkTvW-GRHjA3YtFr5jh3ri9pFZlT6XMYhcc36HiTcDLzEy04DPeBSUTfZ43cokm7M_PEGHlTz_JbtkJxQg3kb2s6fsjAHQbrEhkXyLP-BfJHLqb6GlQjclAmuBDshwbPz3z913k3Yt1JRT41AvH8xp-zSNixNji7xVbAgoMgDQEg3PN5njtVibZovsgmyB-1b01OorukgqqyWmKOriITQmV8sJIjdSqxmwDNvCU18j7bQWx1DL0qpDmMtpAvNHXzgE6JJ-o4qnczd2RuJCHEym8xkbTIxwm2nxDa2tOl-6Aszm4iaYPMkmrmGtYQQtAoE3SQjJdB4aIbGRuXRcKc9jBA9o4VJtK8a4mYJJd4Yz_8a4lI6XQDX_dy4CerLugoiGeoMoULq9vBBTkHWIqC6hPtB_LxqaD6lxb8zpiXXXtT8aFNBvWkEK1iBN7SW4a4syXiX29tX0ac_edO4ESshc0TtkpnNCA6aw10FyJKiNSJ0AH8Dkv8NAFiGbkBLiiDacx0KAA_df-nnLJE7KsVDYjZ1e5fQLKHZUo7B2l4c8A73zo-Qv_X-Xc4uLr-z_rlekh4kp1X-Dh4Na-g0Gh1o_dWnhTWIJT3wrGZQjgqOwkToImc1sjfxgFLLePFyXibZTKll1udTko_S4npFXokqSY7BIx4uh3vBZmtgSyLoRZZA5XBSnW0EJ7O-7cUJ2DjhZbWMVZiGilQZBGc89-WOkusG1tn7AYLO7C5DvFv8uPsywtYr-thMM9zQo_OiSbI4sQJhRxdaoUSyqwATn_SHhNCn3-yc0ywI9xbB9EgGURzKhPd0iXPui26DZ0KWE6lIdAFctAoWloL-dM9F2Lt17d080siVX4dWQ0cv-L6SYLJEQ2q9usIthh9C9DxtrEvtDS0r0i6VijN3UBcHju-Smd_sh2qVtL05R0vcFfH3ZGPvGL8mHuzQNLs6dXRoh5BVQPPzkYDS_smP7T_PyPx19y9f_H8HljYPbSD_RAGl6ScgvsG_XicB3QpRTWeVYKbCsW-Uv7Gd6Ye7CTe0BGaxrBcqNYEQYVIrfMMc1mh2mF9H635BsNcIS77k55LYIA4BkbfyZLMOT0o4NypMn0sfyZBXv9BOu1g1_62Yn1l5nF7zElMG4Hkr8axMjJDIbXgvPFIoo2U87LKRZ4QJUPT6b5BLYouBLOwmFzanwWe6n-SxWTJeb4gckrDz_Jcd0fVCWNtJRaNM7xADI9UE7bXunqWynh-McYzUdrkBkyGT6Tcib-x7MxN8TmZKRTB4AzCvQqZ1Y_w1lrAq_HR9wND-Ljkqkgh-8tMWwdI-KSTIIjK0vpMFHIaqTii1UMZkQJw2zHSw9xwcnqoHyeIIAjH0dNO9NYLRAdj4HHB1F_6KzptmUWeEf6flyZfCWKNEL0kgC22V1ZUdTUtZmXfHkRfUXy0BAFSaB_qhCiDZSqm80ja9Tb7oukjr23ascV4eT7KqEjif0KC53HvRpfVyUxow-ChbPSm0F3kFAdPUodZtbx2rXJYa9-ZsJ0IQ_GjLMvzxSBqPoJiWdn8KkvhwT__kK4O4I4ZM9dqGAb4o_vhUnOZZ4tvbZ75ue9OXTCkRWKWy5RR7XsWwHExlkWzWwigWIlU2NlJln4EirWdor4ALtU1vSvIi9I8bdGxaVx9UY5o8QPC2c42CU6qs3aH42eovb2NuzmwkSagwaw1uN9vAbraDn5pb1dzbmTpspvxsAXsjkMKoIisq6jefuDrwMPhAurmhjYMaXseQL12t6_z6fPsDricuov2tRGVDp6zOYV5_a_kA6c7Pw1eVPUaHIXgpnUNV5CU1d3LKG3nyWm1O28Iezx2kNAob8K_mr52Ugq-4FmPofjQRpbl2_H-9eKazw"
+     },
+     "time": {
+      "created": 1796601812200,
+      "completed": 1796601814431
+     }
+    },
+    {
+     "type": "text",
+     "text": "Short answer: both were hardware limits, not laziness — but I've now pushed both as far as this box allows:\n\n### Why it looked flat\nThe runner is **pseudo-3D**: obstacles/buildings sit in a real 3D space (lane, distance, height) and get *projected* to screen, but they're drawn as flat-shaded PIL polygons — no textured meshes, no GPU. A true 3D engine here means llvmpipe software GL on 2 vCPUs, which we measured earlier: OpenArena ~4fps, AssaultCube ~10–20fps. That's why everything server-side has been this style.\n\n**What I changed for depth** (same projection, but modelled as boxes):\n- Buildings now extrude — front face + shaded side + roof toward the vanishing point\n- Trains have roofs, sides with window dividers, and ground shadows; barriers/overheads got contact shadows\n- Concrete trench walls along the track with segment joints marching with the sleepers, so the corridor reads as a real channel\n- Also fixed a scaling bug where the runner vanished at 720p, and a sky-gradient seam\n\nHonest label: it's stylized low-poly-style 3D projection, not a mesh renderer. If you ever want *true* 3D, the realistic routes are GZDoom (already at `/gzdoom`) or a client-side WebGL game in your phone's GPU — which would skip streaming lag entirely, but then it stops being a WebRTC latency test.\n\n### Why not 720p (and now you can)\nRendering was never the real cost — **VP8 encoding 720p30 on 2 shared vCPUs** is. I optimized the renderer anyway (direct scaled character drawing instead of resize/paste overlays, skyline baked to an unmasked strip): native 720p render dropped from ~39ms to **~5ms/frame**. But encoding still saturates:\n\n| Quality | Delivered (measured) |\n|---|---|\n| Smooth 270p·30 | **~29fps** (175 frames/6s) |\n| Sharp 720p·30 | **~15fps** (91 frames/6s) |\n\nThat test runs the decoder on this same box, so your phone decoding remotely will do somewhat better than 15 — but the server encode is the bottleneck either way, and 720p will always feel choppier and laggier here than 270p. That's the exact trade-off you felt at \"Sharp\" in the FPS.\n\n**So:** Sharp 720p is now an opt-in dropdown choice on https://stream.ubeqvarkqoak.opentunnel.xyz/run (native render, not an upscale), default stays Smooth. Pick Sharp if you value crispness, Smooth if you value responsiveness — now you can feel the difference yourself, which is kind of the point of this whole setup.",
+     "native": {
+      "itemId": "msg_01a24dd01cda72fd9cd25bf3ed8a8728"
+     }
+    }
+   ],
+   "finish": "stop",
+   "native": {
+    "responseId": "resp_6b15f7d3a1a504ace3b24e41"
+   },
+   "cost": 0,
+   "tokens": {
+    "input": 82219,
+    "output": 561,
+    "reasoning": 0,
+    "cache": {
+     "read": 0,
+     "write": 0
+    }
+   }
+  },
+  {
+   "id": "msg_24dd03036001T7avwvxqkTaGJh",
+   "time": {
+    "created": 1796601819190
+   },
+   "type": "idle",
+   "outcome": "succeeded"
   }
  ]
 }
